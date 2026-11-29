@@ -4,7 +4,7 @@
   const normalize=language=>language==='it'?'it':'en';
   const messages={
     en:{
-      batchChannel:'Collect channel analytics',batchBusy:'Collection already running.',batchWrongTab:'Open the matching Studio video or channel.',batchPermission:'YouTube Studio permission is needed.',
+      auditOpenStudio:'Open the relevant tab in Studio',batchChannel:'Collect channel analytics',batchBusy:'Collection already running.',batchWrongTab:'Open the matching Studio video or channel.',batchPermission:'YouTube Studio permission is needed.',
       auditOpen:'Analyze one video',auditTitle:'Analyze one video',auditBack:'Back to collection',
       auditIntro:'See what you can answer about clicks, retention and traffic for one video. Download all three in one JSON.',
       auditChange:'Choose or change video',auditActiveVideo:'Selected from the active Studio video.',auditOnlyVideo:'Selected because it is the only video identified in your collection.',
@@ -101,7 +101,7 @@
       zipNoCsv:'No CSV found in the ZIP. If it contains other ZIPs, open them and import each report separately.'
     },
     it:{
-      batchChannel:'Raccogli gli Analytics del canale',batchBusy:'Raccolta già in corso.',batchWrongTab:'Apri il video o il canale giusto in Studio.',batchPermission:'Serve il permesso per YouTube Studio.',
+      auditOpenStudio:'Apri la scheda giusta in Studio',batchChannel:'Raccogli gli Analytics del canale',batchBusy:'Raccolta già in corso.',batchWrongTab:'Apri il video o il canale giusto in Studio.',batchPermission:'Serve il permesso per YouTube Studio.',
       auditOpen:'Analizza un video',auditTitle:'Analizza un video',auditBack:'Torna al pacchetto',
       auditIntro:'Scopri a quali domande puoi rispondere su clic, fidelizzazione e traffico di un video. Scarica tutto in un solo JSON.',
       auditChange:'Scegli o cambia video',auditActiveVideo:'Selezionato dal video attivo in Studio.',auditOnlyVideo:'Selezionato perché è l’unico video identificato nel pacchetto.',

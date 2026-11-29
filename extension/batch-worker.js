@@ -29,10 +29,16 @@ async function runBatch(job,windowId){
     if(tab.active){leave=true;throw Error('user_took_over');}
     return tab;
   }
-  async function collect(step,until){
+  async function collect(step,until,previous){
+    let mismatch=null,missSince=0;
     while(Date.now()<until&&!job.cancel){
       const tab=await stillOwn(), url=tab.pendingUrl||tab.url;
+      if(!url||url==='about:blank'||(previous&&batch.same(url,previous)&&!batch.same(url,step.url))){
+        await sleep(280);continue;
+      }
       if(tab.status==='complete'&&!batch.same(url,step.url)){
+        if(mismatch!==url){mismatch=url;missSince=Date.now();}
+        if(Date.now()-missSince<550){await sleep(280);continue;}
         const actual=batch.scope(url);
         const safe=actual?.kind===job.kind&&actual.id===job.entity&&
           /^\/(?:channel|video)\/[^/]+\/analytics(?:\/|$)/.test(new URL(url).pathname);
@@ -58,9 +64,17 @@ async function runBatch(job,windowId){
         const tab=await stillOwn();
         if(!batch.same(tab.pendingUrl||tab.url,expected)){leave=true;throw Error('user_took_over');}
         await chrome.tabs.update(id,{url:step.url});
-      }else{id=(await chrome.tabs.create({url:step.url,active:false,windowId})).id;}
-      expected=step.url;step.status='loading';await batchStatus(job);
-      const {status,result,safeRedirect}=await collect(step,Math.min(deadline,Date.now()+5300));
+      }else{
+        id=(await chrome.tabs.create({url:'about:blank',active:false,windowId})).id;
+        // Let Chrome register the disposable page before starting its navigation.
+        await sleep(180);
+        const init=await stillOwn(), location=init.pendingUrl||init.url;
+        if(location&&location!=='about:blank'){leave=true;throw Error('user_took_over');}
+        if(job.cancel)break;
+        await chrome.tabs.update(id,{url:step.url});
+      }
+      const previous=expected;expected=step.url;step.status='loading';await batchStatus(job);
+      const {status,result,safeRedirect}=await collect(step,Math.min(deadline,Date.now()+5300),previous);
       step.status=status;
       if(result){
         try{
@@ -83,7 +97,7 @@ async function runBatch(job,windowId){
   finally{
     if(id&&!leave){
       const tab=await chrome.tabs.get(id).catch(()=>null);
-      if(tab&&!tab.active&&(batch.same(tab.pendingUrl||tab.url,expected)||job.reason==='redirected'))await chrome.tabs.remove(id).catch(()=>{});
+      if(tab&&!tab.active&&(!expected||batch.same(tab.pendingUrl||tab.url,expected)||job.reason==='redirected'))await chrome.tabs.remove(id).catch(()=>{});
     }
     job.status=job.cancel?'cancelled':'done';
     for(const s of job.steps)if(s.status==='waiting'||s.status==='loading')s.status='not_run';

@@ -83,6 +83,11 @@ function renderQuestion(parent,key,result,open){
   if(result.partial){
     const steps=append(card,'details','','question-step');steps.dataset.question=key;steps.open=open.has(key);
     append(steps,'summary',t('auditManualSteps'));append(steps,'p',t(stepKey),'hint');
+    const report=globalThis.StudioBatch.plan({kind:'video',id:videoId}).find(step=>step.name===(key==='retention'?'engagement':'reach'));
+    if(report){
+      const link=append(steps,'a',t('auditOpenStudio'));
+      link.href=report.url;link.target='_blank';link.rel='noopener noreferrer';
+    }
   }
 }
 function render(){
