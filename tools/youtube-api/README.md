@@ -1,6 +1,6 @@
 # YouTube official API export (local prototype)
 
-A separate read-only CLI, not a Chrome extension feature. It produces structured responses, not screenshots or rendered text. No OAuth credential or real channel was used in its tests. Do not point it at someone else’s channel.
+The default path for raw Analytics. A separate read-only CLI, not a Chrome extension feature. It produces structured responses, not screenshots or rendered text. No OAuth credential or real channel was used in its tests. Do not point it at someone else’s channel.
 
 ## Run
 
@@ -27,6 +27,8 @@ Add `--reporting` to check the authorized channel’s available report types and
 - `analytics/`: untouched successful Analytics response JSON, including API columns, types and rows. Query IDs, date parameters, page filenames, raw row counts, errors, and observed day ranges when the response contains a `day` column are in `manifest.json`. Channel and video scopes are separate. Daily queries are split at 365 days; non-daily percentages and aggregates are not split or averaged.
 - `reporting/`: unmodified, UTF-8 CSV files from supported jobs already available to this OAuth channel. Every data row must contain the selected channel ID. Metadata includes file ID, job type, timestamps and the column names. Report download URLs are never written. The date filter includes resources whose start timestamp falls in the corresponding requested UTC interval; it does not pretend to crop an entire server-produced file. Retained revisions may overlap; do not sum them.
 - `manifest.json`: actual versus expected requests, per-query status, ownership gaps, omitted/unconfigured bulk types and source refs. An empty response is not zero. Local response caps (16 MiB JSON, 32 MiB CSV), storage budget (1 GiB of data) and request budget surface explicitly rather than skipping silently.
+
+- `studio-export-per-ai.json`: a single convenient copy of the coverage and source data, created by default up to 25 MiB. Original report files are always retained; use `--no-bundle` to skip it.
 
 Folders are private on the local filesystem by default (0700 / 0600 on Unix). Treat the output as private, review it before sending it to an AI, and follow [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
 

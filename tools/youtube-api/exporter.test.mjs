@@ -201,6 +201,15 @@ test('the real output writer publishes private files with manifest last and no c
     const ledger=await readFile(path.join(directory,'manifest.json'),'utf8');
     assert.ok(!ledger.includes(token));
     assert.equal(JSON.parse(ledger).status,'configured_requests_retrieved');
+    assert.equal(manifest.bundle.status,'written');
+    const text=await readFile(path.join(directory,manifest.bundle.file),'utf8');
+    assert.ok(text.includes('1234567890123456789'),'bundled raw numbers preserve precision');
+    const bundle=JSON.parse(text);
+    assert.equal(bundle.coverage.status,manifest.status);
+    assert.equal(bundle.sources.length,manifest.analytics.flatMap(q=>q.pages||[]).length+
+      manifest.inventory.uploads_pages.length+manifest.inventory.video_metadata_batches.length+1);
+    assert.ok(!text.includes(token));
+    assert.equal((await stat(path.join(directory,manifest.bundle.file))).mode&0o777,0o600);
     await assert.rejects(()=>writeLocalExport({out:dir,token,channel:other,from,to,fetchImpl:f.fetchImpl}),{code:'channel_not_owned_by_oauth_identity'});
     assert.deepEqual(await readdir(dir),output);
   }finally{await rm(dir,{recursive:true,force:true});}

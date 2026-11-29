@@ -2,11 +2,21 @@
 
 Porta fuori i dati di YouTube Studio senza dare a un altro strumento accesso al tuo account. **JSON** per l’AI, **CSV** per un foglio di calcolo. Nessun upload.
 
-[English](README.md) · [Scarica ZIP per Chrome](https://github.com/G-Cioni/studio-export/releases/latest) · [Esempio JSON sintetico](docs/sample-export.json)
+[English](README.md) · [Scarica Studio Export](https://github.com/G-Cioni/studio-export/releases/latest) · [Esempio JSON sintetico](docs/sample-export.json)
+
+## CLI: la via più breve per i dati grezzi
+
+1. Configura una sola volta [il client OAuth Desktop](tools/youtube-api/README.md#run), conservando il JSON fuori dal repository.
+2. Estrai lo **ZIP CLI** e avvia **studio-export.command** sul Mac (Node.js 22+). Scegli l’account YouTube su Google.
+3. Dai al tuo agente **studio-export-per-ai.json**, nella nuova cartella datata sotto `~/YouTube private exports`. Di default legge gli ultimi 90 giorni e indica cosa Google non ha restituito.
+
+Per impressioni e CTR puoi usare `--reporting` se esistono file Reach. La CLI non attiva report automaticamente. I dati restano sul dispositivo; non inserire credenziali o export nel repository.
+
+## Chrome: piano B
 
 ## Come si usa
 
-1. Estrai lo ZIP, apri `chrome://extensions` e attiva **Modalità sviluppatore**.
+1. Estrai lo **ZIP Chrome**, apri `chrome://extensions` e attiva **Modalità sviluppatore**.
 2. Premi **Carica estensione non pacchettizzata** e scegli la cartella **extension**.
 3. Apri [YouTube Studio](https://studio.youtube.com/) e poi Studio Export. La lingua iniziale è l’inglese; puoi scegliere **Italiano** nel popup.
 4. **Aggiungi questa vista** salva la pagina corrente. **Registra mentre navighi** raccoglie le viste leggibili che apri nella scheda scelta: il bollino REC ti ricorda che la registrazione è attiva. Importa anche ZIP e CSV dei report ufficiali, poi scarica un **JSON** o un **CSV**.

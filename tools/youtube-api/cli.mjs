@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {mkdir,mkdtemp,writeFile,rename,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,writeFile,rename,rm,readFile,open} from 'node:fs/promises';
 import path from 'node:path';
 import {homedir} from 'node:os';
 import {authorize,readDesktopClient} from './oauth.mjs';
@@ -10,20 +10,53 @@ import {SCOPES,REPORTS,BULK_TYPES,DOC} from './catalog.mjs';
 
 const HELP=[
   'Studio Export CLI: read-only YouTube data',
-  '  node tools/youtube-api/cli.mjs [--client FILE] [--channel UC…] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--out DIR] [--reporting]',
+  '  node tools/youtube-api/cli.mjs [--client FILE] [--channel UC…] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--out DIR] [--reporting] [--no-bundle]',
   '  node tools/youtube-api/cli.mjs --catalog',
   'Defaults: the sole authorized channel, last 90 days through yesterday, ~/YouTube private exports.',
   'Opens Google OAuth in your browser using a Desktop app client JSON (--client FILE).',
   'Only read-only scopes; tokens live in memory. --reporting reads files from existing bulk jobs.',
-  'Output is written into a new private dated folder. The manifest lists missing and unverified data.'
+  'Output is written into a new private dated folder, with one studio-export-per-ai.json (when under the bundle size limit).',
+  'The manifest lists missing and unverified data.'
 ].join('\n');
 const outputLimit=1024*1024*1024;
+const bundleLimit=25*1024*1024;
+const bundleName='studio-export-per-ai.json';
+const bundleInstructions='Use coverage to assess gaps. Empty is not zero. Cite source filenames. Do not add rows from overlapping reports.';
+async function writeBundle(work,sources,manifest){
+  // Omit the convenience copy for large exports; native files stay intact.
+  let handle,bytes=0;
+  const target=path.join(work,bundleName);
+  const put=async bytesIn=>{
+    const data=Buffer.isBuffer(bytesIn)?bytesIn:Buffer.from(bytesIn);
+    bytes+=data.byteLength;
+    if(bytes>bundleLimit)throw new ExportError('bundle_size_limit');
+    await handle.writeFile(data);
+  };
+  try{
+    handle=await open(target,'wx',0o600);
+    await put(JSON.stringify({schema:'studio-export/ai-bundle-v1',instructions:bundleInstructions,coverage:manifest}).slice(0,-1)+',"sources":[');
+    // Preserve underlying JSON numbers exactly (no JavaScript round trip).
+    for(const [i,file] of sources.entries()){
+      const raw=await readFile(path.join(work,file));
+      await put((i?',':'')+'{"file":'+JSON.stringify(file)+',"data":');
+      await put(file.endsWith('.json')?raw:JSON.stringify(raw.toString('utf8')));
+      await put('}');
+    }
+    await put(']}\n');
+    await handle.close();
+    return {status:'written',file:bundleName,bytes};
+  }catch(e){
+    if(handle){await handle.close().catch(()=>{});await rm(target,{force:true});}
+    return {status:'not_written',reason:e instanceof ExportError?e.code:'bundle_write_failed'};
+  }
+}
 export function parse(args,now=Date.now()){
   const result={};
   const strings=new Map([['--channel','channel'],['--from','from'],['--to','to'],['--out','out'],['--max-requests','maxRequests'],['--client','client']]);
   for(let i=0;i<args.length;i++){
     const arg=args[i];
-    if(arg==='--reporting'){if(result.reporting)throw new ExportError('duplicate_option');result.reporting=true;}
+    if(arg==='--no-bundle'){if(result.noBundle)throw new ExportError('duplicate_option');result.noBundle=true;}
+    else if(arg==='--reporting'){if(result.reporting)throw new ExportError('duplicate_option');result.reporting=true;}
     else{
       const key=strings.get(arg),val=args[++i];
       if(!key||!val||val.startsWith('--')||Object.hasOwn(result,key))throw new ExportError('invalid_arguments');
@@ -50,6 +83,7 @@ export async function writeLocalExport(opts){
   const work=await mkdtemp(path.join(base,'.youtube-working-'));
   const published=path.join(base,'youtube-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID());
   let bytes=0,complete=false;
+  const sources=[];
   const sink={async put(file,buffer){
     if(!/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:csv|json)$/u.test(file)||file.split('/').some(x=>x==='.'||x==='..'))throw new ExportError('invalid_output_path');
     if(bytes+buffer.length>outputLimit)throw new ExportError('output_budget');
@@ -57,11 +91,13 @@ export async function writeLocalExport(opts){
     await mkdir(path.dirname(dest),{mode:0o700,recursive:true});
     await writeFile(dest,buffer,{mode:0o600,flag:'wx'});
     bytes+=buffer.length;
+    sources.push(file);
   }};
   try{
     const manifest=await exportChannel({...opts,sink});
     // Reserve space for the diagnostic manifest even if the data budget was reached.
     manifest.output={data_bytes:bytes,data_limit_bytes:outputLimit};
+    manifest.bundle=opts.noBundle?{status:'not_requested'}:bytes>bundleLimit?{status:'not_written',reason:'bundle_size_limit'}:await writeBundle(work,sources,manifest);
     await writeFile(path.join(work,'manifest.json'),JSON.stringify(manifest,null,2)+'\n',{mode:0o600,flag:'wx'});
     await rename(work,published);
     complete=true;
@@ -82,7 +118,7 @@ async function main(){
   const {client,...exportOptions}=opts;
   const {manifest,directory}=await writeLocalExport({...exportOptions,token});
   console.log(JSON.stringify({status:manifest.status,directory,verified_videos:manifest.inventory.verified_owned_count,
-    requests:manifest.requests.used,reporting:manifest.reporting.status,stop:manifest.stop?.reason||null},null,2));
+    requests:manifest.requests.used,reporting:manifest.reporting.status,bundle:manifest.bundle,stop:manifest.stop?.reason||null},null,2));
   if(manifest.status==='partial')process.exitCode=2;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){

@@ -1,12 +1,22 @@
 <div align="center">
   <img src="docs/studio-export-cover.png" width="880" alt="Studio Export: take your YouTube Studio data with you. Export JSON or CSV without an account connection.">
   <p><strong>Use your channel’s data without giving another tool access to your channel.</strong></p>
-  <p><a href="https://github.com/G-Cioni/studio-export/releases/latest"><strong>Download for Chrome</strong></a> · <a href="#quick-start">Quick start</a> · <a href="docs/sample-export.json">Sample JSON</a> · <a href="README.it.md">Italiano</a></p>
+  <p><a href="https://github.com/G-Cioni/studio-export/releases/latest"><strong>Get Studio Export</strong></a> · <a href="#quick-start">Quick start</a> · <a href="docs/sample-export.json">Sample JSON</a> · <a href="README.it.md">Italiano</a></p>
 </div>
 
 ## Get your data out. Decide where it goes next.
 
-Studio Export turns readable YouTube Studio views and the Analytics reports you download into files you can use elsewhere. Drop a **JSON** into an AI you trust, or open **CSV** in a spreadsheet. You choose what to collect and where to send it. The extension does not upload it.
+Studio Export has two local tools. **Use the CLI first** to collect raw numbers from YouTube’s official APIs into one JSON for your AI. Keep the Chrome extension for a visible Studio page or a report you downloaded manually. Neither uploads your data.
+
+## CLI: the shortest path for raw data
+
+1. Use your own Google OAuth Desktop client. Follow the [one-time setup guide](tools/youtube-api/README.md#run), then keep the client JSON outside the repository in your local configuration.
+2. From the CLI ZIP, double-click **studio-export.command** on macOS (Node.js 22+), or run `node cli.mjs`. Select your YouTube account in Google.
+3. Give your AI **studio-export-per-ai.json** from the new dated folder in `~/YouTube private exports`. This covers the last 90 days by default. If the bundle is too large, the folder still holds the raw data and coverage manifest.
+
+The CLI does not claim data Google did not return. **Impressions and CTR** need available Reach reports via `--reporting`; it never starts a reporting job on its own. Retention and audience breakdowns can be empty. Credentials, tokens and exports do not belong in this repository.
+
+## Chrome: optional fallback
 
 | If you want to… | Use |
 | --- | --- |
@@ -18,7 +28,7 @@ Studio Export turns readable YouTube Studio views and the Analytics reports you 
 
 ## Quick start
 
-1. Download the extension ZIP from the [latest release](https://github.com/G-Cioni/studio-export/releases/latest) and unzip it.
+1. Download the **Chrome ZIP** from the [latest release](https://github.com/G-Cioni/studio-export/releases/latest) and unzip it.
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the `extension/` folder.
 3. Open [YouTube Studio](https://studio.youtube.com/) and launch **Studio Export** from Chrome’s Extensions menu.
 4. Capture a view, start a recording, or import a report. Then select **Download JSON** or **Download CSV**.
