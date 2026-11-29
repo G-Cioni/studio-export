@@ -172,8 +172,15 @@ async function run(){
       assert.match(d.suggestedFilename(),new RegExp('^studio-export-video-'+selected+'-.*Z[.]json$'));
       return JSON.parse(fs.readFileSync(await d.path(),'utf8'));
     }
+    await page.getByRole('heading',{name:'Next: Traffic',exact:false}).waitFor();
+    await page.locator('#guided').getByRole('button',{name:'Studio does not show these data'}).click();
+    await page.getByRole('heading',{name:'Next: Retention',exact:false}).waitFor();
+    await page.locator('#guided').getByRole('button',{name:'Studio does not show these data'}).click();
+    await page.getByText('Guide finished. Some data are still missing.',{exact:true}).waitFor();
     let result=await download();
     assert.equal(result.evidence_status,'partial');
+    assert.equal(result.guided_collection.click,'validated');
+    assert.equal(result.guided_collection.retention,'marked_unavailable');
     assert.equal(result.questions.click.evidence_status,'required_inputs_present');
     assert.equal(result.questions.traffic.evidence_status,'partial');
     assert.equal(result.questions.retention.evidence_status,'partial');
@@ -218,7 +225,7 @@ async function run(){
       const key='studio-export-v1',data=(await chrome.storage.session.get(key))[key];
       await chrome.storage.session.set({[key]:[...data,snapshot]});
     },automatic);
-    await autoPage.getByText(/automatically collected views are included as visible context/).waitFor();
+    await autoPage.getByText(/automatically collected views are available as context only/).waitFor();
     assert.equal(await autoPage.locator('#studio-link').getAttribute('href'),url(selected));
 
     await popup.getByLabel('Language').selectOption('it');

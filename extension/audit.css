@@ -5,3 +5,10 @@
 .scope summary{cursor:pointer;font-weight:700}.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:.75rem;margin:.85rem 0}.question-title{margin:0 0 .45rem}.question-step{border-top:1px solid var(--border);margin-top:.8rem;padding-top:.55rem}.question-step summary{cursor:pointer;font-size:.9rem;font-weight:700}#completion{font-weight:650}.questions .pill{display:inline-block}@media(max-width:56rem){.questions{grid-template-columns:1fr;gap:0}}
 
 summary{cursor:pointer}.import .file{margin:.55rem 0 0}header h1 img{vertical-align:-.08em;margin-right:.35rem}
+
+#guided{border-color:#718044;margin-bottom:1rem}
+#guided-status{margin:0 0 .55rem;color:var(--accent);font-size:.9rem;font-weight:700}
+.guided-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+.guided-actions a{text-decoration:none}.guided-actions .secondary,.text-action{background:transparent;color:var(--accent);border-color:var(--border)}
+.text-action{font-size:.82rem;padding:.28rem .5rem}
+.guided-steps{margin:.75rem 0 0}.guided-steps button{margin-inline-start:.5rem}
