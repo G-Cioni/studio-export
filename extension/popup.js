@@ -149,6 +149,6 @@ operation(async()=>{
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   activeId=tab?.id;studio=studioOrigin(tab?.url);
   const channelBatch=$('channel-batch'),scope=StudioBatch.scope(tab?.url);
-  if(scope?.kind==='channel'){channelBatch.href='batch.html?tab='+tab.id;channelBatch.hidden=false;}
+  if(scope?.kind==='channel'){channelBatch.href='batch.html?tab='+tab.id+'&autostart=1';channelBatch.hidden=false;}
   if(!studio)setHint(msg('outsideStudio'));
 });

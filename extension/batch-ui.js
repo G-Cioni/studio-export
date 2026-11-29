@@ -52,12 +52,12 @@
       const li=document.createElement('li');el('span',null,li).textContent=t[s.name];li.append(t[s.status]);return li;
     }));
   }
-  // Call permissions.request directly from this click, before any awaited work.
-  start.onclick=()=>{
+  function begin(prompt){
+    if(job?.status==='running'||opening)return;
     opening=true;error=null;render();
     void (async()=>{
       try{
-        if(!await chrome.permissions.request(permission)){error='denied';return;}
+        if(prompt&&!await chrome.permissions.request(permission)){error='denied';return;}
         const r=await chrome.runtime.sendMessage({op:'batch-start',tabId,kind,video});
         if(!r?.job){error=r?.error?.key==='batchBusy'?'other':'error';return;}
         owned=r.job.id;job=r.job;
@@ -66,7 +66,9 @@
         if(latest?.id===owned)job=latest;
       }catch{error='error';}finally{opening=false;render();}
     })();
-  };
+  }
+  // Request access directly from an explicit click, never on page load.
+  start.onclick=()=>begin(true);
   stop.onclick=()=>{if(job?.id)void chrome.runtime.sendMessage({op:'batch-stop',id:job.id});};
   save.onclick=async()=>{
     if(!owned)return;
@@ -91,6 +93,10 @@
   }
   setInterval(settleStale,2000);
   void Promise.all([chrome.storage.local.get(i18n.preferenceKey),chrome.storage.session.get(key)]).then(([prefs,saved])=>{
-    language=i18n.normalize(prefs[i18n.preferenceKey]);job=saved[key];render();
+    language=i18n.normalize(prefs[i18n.preferenceKey]);job=saved[key];settleStale();render();
+    if(params.get('autostart')==='1'&&!owned&&!sessionStorage.getItem('studio-export-autostart')){
+      sessionStorage.setItem('studio-export-autostart','1');
+      void chrome.permissions.contains(permission).then(granted=>{if(granted)begin(false);});
+    }
   });
 })();

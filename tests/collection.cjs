@@ -38,7 +38,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const root='chrome-extension://'+id, w=browser.serviceWorkers()[0]||await browser.waitForEvent('serviceworker');
   await p.goto(root+'/popup.html');
   const [batchPage]=await Promise.all([browser.waitForEvent('page'),p.locator('#channel-batch').click()]);
-  await batchPage.locator('#batch-start').click();
   await batchPage.getByText('Collection finished.',{exact:true}).waitFor();
   a.equal(await batchPage.getByText('Saved',{exact:false}).count()>=3,true);
   a.equal(sourceTab.url(),channelUrl,'original channel unchanged');
