@@ -1,7 +1,7 @@
 /* All reports and video IDs in this test are synthetic. No live Studio use. */
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), os=require('node:os');
-const {inventory,product,pack,parseVideo,date}=require('../extension/video-audit.js');
+const {inventory,product,pack,combined,packCombined,parseVideo,date}=require('../extension/video-audit.js');
 const selected='AbCdEf123_0', other='Z987yXW-vuT';
 const csv=(filename,header,rows)=>({id:filename,kind:'csv',filename,header,rows});
 const url=id=>'https://studio.youtube.com/video/'+id+'/analytics/tab-overview';
@@ -107,6 +107,32 @@ const ambiguous=product(inventory([csv('ambiguous.csv',['Video ID','Views','Visu
 assert.equal(ambiguous.checks.ambiguous_metric_headers[0].metric,'views');
 assert.equal(ambiguous.checks.required_metrics_co_present,false);
 assert.equal(product(inventory([csv('total.csv',['Video ID','Views','Traffic source'],[[selected,'20','Total']])]),selected,'traffic').checks.required_metrics_co_present,false);
+const all=csv('every-question.csv',['Video ID','Start date','End date','Impressions','Impressions click-through rate','Traffic source','Views','Elapsed video time ratio','Audience watch ratio'],[
+  [selected,...range,'100','4%','Search','20','.1','95%'],
+  [selected,...range,'200','6%','Search','40','0.2','90%']
+]);
+all.rows[0][7]='0.1';
+const automatic={...snap(selected),source:'automated_visible_analytics',visible_text:['Displayed reach, not CSV'],tables:[{label:'Visible overview',rows:[['8']]}]};
+const autoOther={...snap(other),source:'automated_visible_analytics',visible_text:['do not include other video']};
+const full=packCombined(combined(inventory([all,{...all,id:'copy'},automatic,autoOther]),selected),selected);
+assert.equal(full.schema,'studio-export/video-analysis-v2');
+assert.equal(full.analytics_csv_tables.length,1,'the same raw table is included only once across all three questions');
+assert.deepEqual(Object.keys(full.questions),['click','retention','traffic']);
+for(const q of Object.values(full.questions)){
+  assert.deepEqual(q.source_ids,['S01']);
+  assert.equal(q.evidence_status,'required_inputs_present');
+  assert.equal(q.checks.duplicate_sources[0].duplicate_of,'S01');
+  assert.ok(!Object.hasOwn(q,'rows'));
+}
+assert.equal(full.evidence_status,'required_inputs_present');
+assert.equal(full.studio_video_context[0].capture_method,'automated_visible_analytics');
+assert.deepEqual(full.studio_video_context[0].visible_text,['Displayed reach, not CSV']);
+assert.equal(full.studio_video_context.length,1);
+assert.ok(!JSON.stringify(full).includes('do not include other video'));
+const onlyContext=packCombined(combined(inventory([automatic,{...snap(selected),source:'manual_view',visible_text:['unrelated comment']}]),selected),selected);
+assert.equal(onlyContext.evidence_status,'partial','visible context cannot satisfy the CSV checklist');
+assert.equal(onlyContext.analytics_csv_tables.length,0);
+assert.ok(!JSON.stringify(onlyContext).includes('unrelated comment'));
 console.log('PASS focused evidence: exact content/video ID, same-title separation, co-presence, dates, duplicates, traffic totals, provenance, attribution and original values.');
 
 async function run(){
@@ -141,25 +167,31 @@ async function run(){
       return JSON.parse(fs.readFileSync(await d.path(),'utf8'));
     }
     let result=await download();
-    assert.equal(result.evidence_status,'required_inputs_present');
+    assert.equal(result.evidence_status,'partial');
+    assert.equal(result.questions.click.evidence_status,'required_inputs_present');
+    assert.equal(result.questions.traffic.evidence_status,'partial');
+    assert.equal(result.questions.retention.evidence_status,'partial');
     assert.deepEqual(result.analytics_csv_tables[0].rows,[[selected,'Titolo identico','2026-02-01','123','4%']]);
     assert.ok(!JSON.stringify(result).includes(other));
+    assert.equal(await page.locator('#question-panels h3').count(),3);
+    await page.getByText('1 of 3 sections have the required data').waitFor();
+    const retentionCard=page.getByRole('region',{name:'Retention',exact:true});
+    await retentionCard.getByText('How to fill the gaps').click();
+    await retentionCard.getByText(/If Studio shows only a chart, leave this section partial/).waitFor();
 
-    await page.locator('#question').selectOption('traffic');
-    await page.getByText('Partial evidence',{exact:true}).waitFor();
-    assert.equal(await page.locator('#save').isDisabled(),true);
     page.once('dialog',dialog=>dialog.dismiss());
     await page.getByRole('button',{name:'Assign · without-id.csv',exact:true}).click();
-    assert.equal(await page.locator('#save').isDisabled(),true,'dismissed confirmation does not include file');
+    result=await download();
+    assert.equal(result.analytics_csv_tables.length,1,'dismissed confirmation does not include file');
     page.once('dialog',async dialog=>{assert.match(dialog.message(),new RegExp(selected));await dialog.accept();});
     await page.getByRole('button',{name:'Assign · without-id.csv',exact:true}).click();
     await page.getByText(/You confirmed the video for this table/).waitFor();
     result=await download();
     assert.equal(result.evidence_status,'partial');
-    assert.equal(result.analytics_csv_tables[0].attribution,'user_confirmed_single_video');
-    assert.deepEqual(result.analytics_csv_tables[0].rows,[['4','Ricerca YouTube']]);
+    const userAssigned=result.analytics_csv_tables.find(src=>src.filename==='without-id.csv');
+    assert.equal(userAssigned.attribution,'user_confirmed_single_video');
+    assert.deepEqual(userAssigned.rows,[['4','Ricerca YouTube']]);
 
-    await page.locator('#question').selectOption('retention');
     const header='Video ID,Start date,End date,Audience segment,Elapsed video time ratio,Audience watch ratio';
     await page.locator('#file').setInputFiles([
       payload('one-point.csv',header+'\n'+selected+',2026-02-01,2026-02-20,All,0.4,120%')
@@ -167,17 +199,58 @@ async function run(){
     await page.getByText('Retention needs two different valid positions in the same report, date range and segment.',{exact:true}).waitFor();
     await page.getByText(/1 distinct positions, from 40% to 40%/).waitFor();
     result=await download();
-    assert.equal(result.evidence_status,'partial');
-    assert.equal(result.analytics_csv_tables[0].rows[0].at(-1),'120%');
+    assert.equal(result.questions.retention.evidence_status,'partial');
+    assert.equal(result.analytics_csv_tables.find(src=>src.filename==='one-point.csv').rows[0].at(-1),'120%');
+
+    const autoPage=await c.newPage();
+    await autoPage.goto(origin+'/audit.html?video='+selected+'&tab=12');
+    await autoPage.getByText('Selected from the active Studio video.').waitFor();
+    assert.equal(await autoPage.locator('body').getAttribute('data-video-id'),selected);
+    assert.equal(await autoPage.locator('#scope').getAttribute('open'),null);
+    await autoPage.evaluate(async snapshot=>{
+      const key='studio-export-v1',data=(await chrome.storage.session.get(key))[key];
+      await chrome.storage.session.set({[key]:[...data,snapshot]});
+    },automatic);
+    await autoPage.getByText(/automatically collected views are included as visible context/).waitFor();
+    assert.equal(await autoPage.locator('#studio-link').getAttribute('href'),url(selected));
 
     await popup.getByLabel('Language').selectOption('it');
     await page.getByRole('heading',{name:'Analizza un video'}).waitFor();
-    await page.getByText('Dati parziali',{exact:true}).waitFor();
+    await page.locator('#quality').getByText('Dati parziali',{exact:true}).waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),'it');
+    await page.getByText('Scegli o cambia video',{exact:true}).click();
     await page.locator('#video').fill(other);
     await page.getByRole('button',{name:'Usa questo video'}).click();
-    assert.equal(await page.locator('#save').isDisabled(),true,'assignment does not follow a different video');
-    console.log('PASS Chromium focus flow: local import, English and Italian, download only matching scope, explicit confirmation and reset.');
+    assert.equal(await page.getByRole('button',{name:'Assegna · without-id.csv',exact:true}).count(),1,'assignment does not follow a different video');
+    console.log('PASS Chromium focus flow: all three questions, launch selection, live capture context, English and Italian, one scoped download, explicit confirmation and reset.');
   }finally{try{if(c)await c.close();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 }
-if(process.env.PLAYWRIGHT_MODULE || require.main===module && process.argv.includes('--browser'))run().catch(e=>{console.error(e);process.exitCode=1;});
+async function testPopupScope(){
+  const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-video-invocation-')),ext=path.join(dir,'ext');
+  fs.cpSync(path.resolve(__dirname,'../extension'),ext,{recursive:true});
+  const manifestPath=path.join(ext,'manifest.json'),fixture=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
+  fixture.host_permissions=['https://studio.youtube.com/*'];
+  fs.writeFileSync(manifestPath,JSON.stringify(fixture));
+  const script=path.join(ext,'popup.js'),popupSrc=fs.readFileSync(script,'utf8');
+  fs.writeFileSync(script,popupSrc.replace("{active:true,currentWindow:true}","{url:'https://studio.youtube.com/*'}"));
+  const c=await chromium.launchPersistentContext(path.join(dir,'profile'),{channel:'chromium',headless:true,acceptDownloads:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext]});
+  try{
+    await c.route('https://studio.youtube.com/**',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><main><h1>Fixture</h1></main>'}));
+    const popup=c.pages()[0];await popup.goto('chrome://extensions');
+    const extId=await popup.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
+    const studio=await c.newPage();await studio.goto(url(selected)+'?private-param=do-not-pass');
+    await popup.goto('chrome-extension://'+extId+'/popup.html');
+    const link=popup.getByRole('link',{name:'Analyze one video'});
+    await popup.waitForFunction(()=>document.querySelector('.audit-link')?.href.includes('video='));
+    const href=new URL(await link.getAttribute('href'),'chrome-extension://'+extId+'/');
+    assert.equal(href.searchParams.get('video'),selected);
+    assert.match(href.searchParams.get('tab'),/^\d+$/);
+    assert.equal(href.searchParams.has('private-param'),false);
+    const [page]=await Promise.all([c.waitForEvent('page'),link.click()]);
+    await page.getByText('Selected from the active Studio video.').waitFor();
+    console.log('PASS popup Studio video instance: active video and tab propagated, unrelated URL parameters excluded.');
+  }finally{try{await c.close();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
+}
+if(process.env.PLAYWRIGHT_MODULE || require.main===module && process.argv.includes('--browser'))
+  run().then(testPopupScope).catch(e=>{console.error(e);process.exitCode=1;});

@@ -8,18 +8,18 @@
 <header>
   <a href="popup.html" data-text="auditBack">Back to collection</a>
   <h1 data-text="auditTitle">Analyze one video</h1>
-  <p data-text="auditIntro">Choose a question and the exact video. Studio Export checks your evidence and creates a focused JSON for an AI of your choice.</p>
+  <p data-text="auditIntro">See what you can answer about clicks, retention and traffic for one video. Download all three in one JSON.</p>
 </header>
-<section class="panel">
-  <label for="question" data-text="auditQuestion">Question</label>
-  <select id="question"><option value="click" data-text="auditClick">Clicks · Do impressions turn into clicks?</option><option value="retention" data-text="auditRetention">Retention · Where do viewers leave?</option><option value="traffic" data-text="auditTraffic">Traffic · Where did views come from?</option></select><p class="hint" id="question-guide"></p>
+<details class="panel scope" id="scope" open>
+  <summary data-text="auditChange">Choose or change video</summary>
   <form id="scope-form">
     <label for="video" data-text="auditVideo">YouTube video ID or link</label>
     <div class="row"><input id="video" list="videos" aria-describedby="video-hint" maxlength="500" required><button type="submit" data-text="auditUse">Use video</button></div>
     <p class="hint" id="video-hint" data-text="auditVideoHint">Use the 11-character ID or paste the link to one video. Titles do not identify videos.</p>
     <datalist id="videos"></datalist><p class="hint" id="video-count"></p>
   </form>
-</section>
+</details>
+<div id="batch-actions"></div>
 <section class="panel import">
   <label class="file" for="file" data-text="auditImport">Add Analytics ZIP or CSV</label>
   <input type="file" id="file" multiple accept=".csv,.zip,text/csv,application/zip">
@@ -29,14 +29,15 @@
 <p id="empty" data-text="auditNeedVideo">Choose a video to see which data is available.</p>
 <section id="result" hidden>
   <div class="resulthead"><h2 id="selected"></h2><span id="quality" class="pill"></span></div>
-  <div class="grid">
-    <section class="panel" aria-labelledby="check-title"><h3 id="check-title" data-text="auditChecks">Data checklist</h3><ul id="check"></ul></section>
-    <section class="panel" aria-labelledby="sources-title"><h3 id="sources-title" data-text="auditSources">Evidence for this video</h3><ul id="sources"></ul></section>
-  </div>
+  <p class="hint" id="scope-note" hidden></p>
+  <p class="hint" id="completion"></p>
+  <p><a id="studio-link" href="https://studio.youtube.com/" target="_blank" rel="noopener" data-text="auditOpenAnalytics">Open this video’s Analytics in Studio</a></p>
+  <div id="question-panels" class="questions"></div>
+  <section class="panel" aria-labelledby="sources-title"><h3 id="sources-title" data-text="auditSources">Evidence for this video</h3><ul id="sources"></ul></section>
   <section class="panel" id="assignment" hidden>
     <h3 data-text="auditAssign">Check unassigned tables</h3>
     <p class="hint" data-text="auditAssignHelp">These tables lack a video ID. Assign a table only after you verify in Studio that it contains this video alone.</p><ul id="unassigned"></ul>
   </section>
-  <footer><button id="save" type="button" data-text="auditSave" disabled>Download focused JSON</button><p class="hint" data-text="auditScopeHelp">The export includes only matching rows and tables you explicitly assign. It does not fetch analytics, run AI, or upload anything.</p></footer>
+  <footer><button id="save" type="button" data-text="auditSave" disabled>Download one JSON</button><p class="hint" data-text="auditScopeHelp">The export includes only matching rows and tables you explicitly assign. It does not use AI or upload anything.</p></footer>
 </section>
 </main></body></html>

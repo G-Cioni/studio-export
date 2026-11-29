@@ -150,5 +150,21 @@ operation(async()=>{
   activeId=tab?.id;studio=studioOrigin(tab?.url);
   const channelBatch=$('channel-batch'),scope=StudioBatch.scope(tab?.url);
   if(scope?.kind==='channel'){channelBatch.href='batch.html?tab='+tab.id+'&autostart=1';channelBatch.hidden=false;}
+  updateAuditLink(tab);
   if(!studio)setHint(msg('outsideStudio'));
+});
+
+// The existing link preserves ordinary click/open-in-new-tab semantics; only
+// pass the scoped ID and active tab ID, never the Studio URL or its parameters.
+const auditLink=document.querySelector('.audit-link');
+let auditTab=null;
+function updateAuditLink(tab){
+  if(!studioOrigin(tab?.url)||!Number.isInteger(tab?.id))return;
+  const videoId=new URL(tab.url).pathname.match(/^\/video\/([A-Za-z0-9_-]{11})(?:\/|$)/)?.[1];
+  if(!videoId)return;
+  auditTab={id:tab.id,videoId};
+  auditLink.href='audit.html?'+new URLSearchParams({video:videoId,tab:String(tab.id),autostart:'1'});
+}
+auditLink.addEventListener('click',()=>{
+  if(auditTab)void chrome.runtime.sendMessage({op:'batch-current',tabId:auditTab.id,videoId:auditTab.videoId}).catch(()=>{});
 });
