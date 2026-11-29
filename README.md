@@ -1,50 +1,48 @@
-# Studio Export
+<div align="center">
+  <img src="docs/studio-export-cover.png" width="880" alt="Studio Export: take your YouTube Studio data with you. Export JSON or CSV without an account connection.">
+  <p><strong>Use your channel’s data without giving another tool access to your channel.</strong></p>
+  <p><a href="https://github.com/G-Cioni/studio-export/releases/latest"><strong>Download for Chrome</strong></a> · <a href="#quick-start">Quick start</a> · <a href="docs/sample-export.json">Sample JSON</a> · <a href="README.it.md">Italiano</a></p>
+</div>
 
-A local Chrome extension that collects the YouTube Studio views you visit and official Analytics reports into one JSON or CSV file. Useful when you want to analyze your channel without giving an AI access to your Google account.
+## Get your data out. Decide where it goes next.
 
-[Italiano](README.it.md) · [Download source ZIP](https://github.com/G-Cioni/studio-export/archive/refs/heads/main.zip) · [Sample JSON](docs/sample-export.json)
+Studio Export turns the YouTube Studio views you visit and the Analytics reports you download into files you can use elsewhere. Drop a **JSON** into an AI you trust, or open **CSV** in a spreadsheet. You choose what to collect and where to send it. The extension does not upload it.
 
-![Studio Export open on a synthetic Analytics report](docs/demo.png)
+| If you want to… | Use |
+| --- | --- |
+| Save one report or video page | **Add this view** captures the readable content currently shown. |
+| Gather several views on a single visit | **Record while you browse** captures the readable views you open in that Studio tab. A REC indicator stays visible after the popup closes. |
+| Keep every table in an official Analytics download | **Import full report · ZIP or CSV**. The ZIP stays one report, with a list of its tables and row counts. |
 
-## Install
+## Quick start
 
-1. Download and unzip the repository.
-2. Open `chrome://extensions` in Chrome 114 or newer and enable **Developer mode**.
-3. Choose **Load unpacked** and select the `extension/` folder containing `manifest.json`.
-4. On your YouTube Studio tab, open Studio Export. Click **Registra mentre navighi** and navigate through the views you need. Leave each view time to load. The toolbar badge and a small in-page stop button tell you the recorder is running even with the popup closed. Click **Ferma registrazione** to stop. Alternatively, **Aggiungi questa vista** captures just the current view.
-5. For official reports, import the CSV or the downloaded ZIP as-is. Use **Scarica JSON** or **Scarica CSV** to save the collection.
+1. Download the extension ZIP from the [latest release](https://github.com/G-Cioni/studio-export/releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the `extension/` folder.
+3. Open [YouTube Studio](https://studio.youtube.com/) and launch **Studio Export** from Chrome’s Extensions menu.
+4. Capture a view, start a recording, or import a report. Then select **Download JSON** or **Download CSV**.
 
-Already installed? Get the latest source and click **Reload** on the extension card in `chrome://extensions`; an unpacked extension does not auto-update.
+Chrome 114 or newer. English by default; select **Italiano** in the popup to switch. There’s no build step or extra sign-in. This is not a Chrome Web Store listing.
 
-There is no extension build step, Google login inside the extension, hosted backend or Chrome Web Store listing. The current interface is in Italian.
+## What the export can and can’t see
 
-## What is captured
+- **Views:** Studio has to render the data before the extension can capture it. A chart label is not a data series. In recording mode, stay on a view long enough for it to load; the export reports skipped or truncated observations. Recording stops if you leave Studio or close the tab. It does not click through pages on your behalf.
+- **Official reports:** In [Analytics → Advanced mode → Export current view](https://support.google.com/youtube/answer/9717005), select the dates, filters and breakdown you need. YouTube limits that individual export to 500 rows. Studio Export can combine multiple reports; it does not invent rows beyond what YouTube exported.
+- **Formats:** JSON keeps each source, table and value distinct. CSV uses one line per field or cell so mixed reports can share one file. Values that a spreadsheet might interpret as formulas are escaped in CSV. The input value is preserved in JSON.
 
-- **Snapshots:** visible headings, selected labels, text and tables from supported Studio views. They are not complete historical reports. A chart’s labels are not its data series.
-- **Analytics files:** Use [Advanced mode → Export current view](https://support.google.com/youtube/answer/9717005) to get tables for your selected dates, metrics and dimensions. A ZIP imports every CSV in the archive as its own table, with a row count and a list of any non-CSV files skipped. A malformed CSV rejects the whole ZIP. YouTube limits the current-view export to 500 rows; additional data needs different reports or an authorized official API. Read the file before sharing it with an AI. An exported number is kept as a string; a blank is not zero.
+[See a small synthetic JSON export](docs/sample-export.json).
 
-### Recording and permissions
+## Privacy and local limits
 
-Recording requires explicit start, covers one Studio tab, and never clicks, paginates, or navigates on your behalf. It records supported views in the foreground, deduplicates visible view and filter context, and can miss pages skipped quickly or changes without readable filter labels. The popup reports saved and skipped checks, including pages it cannot read, not every page you visited. It stops when you leave Studio or close the tab, after 60 minutes or 200 capture attempts, or when the collection reaches its limit. A same-origin reload can continue; returning after a stop does not restart it. The JSON includes a coverage summary of the latest recording.
+The extension uses Chrome’s temporary access to the selected Studio tab. Comments are off by default. It does not read cookies or call undocumented endpoints, and has no telemetry or upload feature. Review your file before sharing it: a Studio export may contain private metrics or nonpublic titles.
 
-Chrome grants temporary [`activeTab` access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) when you invoke the extension; there is no persistent host permission. Account settings are not captured. Comments require separate opt-in before you start. Guided snapshots exclude all form values. The extension does not read cookies or call undocumented YouTube endpoints, and does not send data or telemetry anywhere. Data lives only in the current browser session. Download your collection before closing Chrome.
+A recording is limited to one tab, 60 minutes or 200 observations. Collections hold up to 80 entries and 7 MiB of JSON, subject to Chrome’s session quota. The collection is cleared when Chrome closes. For ZIP imports, see the [format limits](README.it.md#limiti-dei-file). This is an independent project, not affiliated with YouTube or Google.
 
-### JSON or CSV?
-
-Use JSON for original values, provenance, and nested structure. CSV is a single long-format UTF-8 spreadsheet file with columns `entry,section,table,row,column,field,value`: each source, table, field and cell can be filtered independently instead of mixing unrelated metrics in the same table. To reduce spreadsheet formula interpretation, values beginning with `=`, `+`, `-` or `@` (including after leading whitespace), or with tab/newline prefixes, get a leading apostrophe in CSV. JSON does not add it. Review either file for private metrics, drafts or comments before sharing.
-
-This project is independent of YouTube and Google. Examples and tests use synthetic data. No MCP, OAuth or automated channel-wide export is included.
-
-## Local limits
-
-ZIP up to 6 MiB (regular ZIP, no encryption or ZIP64), 128 entries, 5 MiB total uncompressed CSV, 2 MiB and 200,000 cells per CSV, 80 items and 7 MiB of JSON per collection. Files in ZIP folders work; ZIPs inside ZIPs are not opened.
-
-## Verify locally
+## Develop and verify
 
 ```sh
 npm ci
 npx playwright install chromium
-npm test
+PLAYWRIGHT_MODULE=playwright npm test
 ```
 
-The tests load the extension in an isolated Chromium profile and use mocked Studio responses. Capture tests use a Studio-only permission in the test copy to simulate the popup invocation; the published manifest requests no host permissions. No live channel is accessed.
+The suite uses synthetic data in an isolated Chromium profile. It covers capture, recording across navigation, comment opt-in, import of official report-shaped archives and downloads. There is no real channel data in this repository. When opening an issue, use a synthetic example instead of uploading your export.
