@@ -1,12 +1,14 @@
-function captureStudio(allowComments) {
-  try { return collect(); } catch(e) { return {error:e.message || 'Impossibile leggere la vista.'}; }
+function captureStudio(allowComments, guided=false) {
+  try { return collect(); } catch(e) { return {error:e.message || 'Impossibile leggere la vista.',reason:e.reason||'unavailable'}; }
   function collect() {
     const origin = 'https://studio.youtube.com';
     if (location.origin !== origin) throw Error('Apri una scheda di YouTube Studio.');
+    function refuse(reason,message) {const error=Error(message);error.reason=reason;throw error;}
+    const supportedGuided = /^(?:\/channel\/UC[\w-]{22}(?:\/(?:dashboard|analytics|videos|content|comments|community)(?:\/[^/]+)*)?|\/video\/[\w-]{11}\/(?:analytics|edit|comments|community)(?:\/[^/]+)*|\/(?:analytics|content|comments)(?:\/[^/]+)*)\/?$/i.test(location.pathname);
     const allowed = /^\/(channel\/UC[\w-]{22}|video\/[\w-]{11})(?:\/|$)/.test(location.pathname)
       || /^\/(?:analytics|content|comments)(?:\/|$)/.test(location.pathname);
-    if (!allowed || /(?:^|\/)(?:account|settings|permissions|invite|billing)(?:\/|$)/i.test(location.pathname)) {
-      throw Error('Apri Dashboard, Contenuti, Analytics o il dettaglio di un video.');
+    if (!allowed || (guided&&!supportedGuided) || /(?:^|\/)(?:account|settings|permissions|invite|billing|monetization|copyright|customization|translations|subtitle|subtitles)(?:\/|$)/i.test(location.pathname)) {
+      refuse('unsupported','Apri Dashboard, Contenuti, Analytics o il dettaglio di un video.');
     }
     const language = document.documentElement.lang || null;
     const c = location.pathname.match(/\/channel\/(UC[\w-]{22})(?:\/|$)/);
@@ -15,7 +17,7 @@ function captureStudio(allowComments) {
     const omit = 'script,style,template,noscript,iframe,svg,canvas,dialog,[role=dialog],nav,[role=navigation],footer,[contenteditable=true],[inert],[aria-hidden=true],input,textarea,select,#account-menu,[id*=avatar],ytcp-signin-dialog';
     const commentSurface = /(?:^|\/)(?:comments|community)(?:\/|$)/i.test(location.pathname)
       || !!document.querySelector('ytcp-comments-section,ytcp-comment-thread,ytcp-comments-app');
-    if (commentSurface && !allowComments) throw Error('La vista include commenti. Spunta il consenso solo se vuoi includerli nel file.');
+    if (commentSurface && !allowComments) refuse('comments_excluded','La vista include commenti. Spunta il consenso solo se vuoi includerli nel file.');
     const commentSelector = 'ytcp-comments-section,ytcp-comment-thread,ytcp-comments-app,[id=comments]';
     const root = document.querySelector('main,[role=main]') || document.querySelector('ytcp-app') || document.body;
     const tables = [], text = [], headings = [], active_labels = [], chart_descriptions = [];
@@ -99,7 +101,7 @@ function captureStudio(allowComments) {
     // Only these two public-facing video fields, in the video editor. No
     // arbitrary form values are read, even on a permitted Studio route.
     const video_details = {};
-    if (v && /\/edit\/?$/.test(location.pathname)) {
+    if (!guided && v && /\/edit\/?$/.test(location.pathname)) {
       for (const [id,field] of [['title-textarea','title'],['description-textarea','description']]) {
         const host = document.querySelector('#'+id);
         const editor = (host?.shadowRoot || host)?.querySelector('#textbox,[contenteditable="true"],textarea');
@@ -112,7 +114,7 @@ function captureStudio(allowComments) {
       if (host.hidden || editor.hidden || !editor.getClientRects().length) return false;
       return getComputedStyle(editor).visibility === 'visible';
     }
-    if (!root) throw Error('Questa vista non è ancora pronta.');
+    if (!root || (guided && (root.getAttribute('aria-busy')==='true' || document.readyState==='loading'))) throw Error('Questa vista non è ancora pronta.');
     walk(root,null,null,null,null);
     const structured = tables.map(t => ({
       label:t.label,
@@ -126,7 +128,7 @@ function captureStudio(allowComments) {
       tables:structured, visible_text:text,
       video_details: Object.keys(video_details).length ? {...video_details, potentially_unsaved: true} : null, accessible_visual_labels:[...new Set(chart_descriptions)],
       coverage:{ scope:'currently_rendered_dom', truncated, comments_enabled:!!allowComments,
-        excludes:['unloaded rows','chart-only series','hidden API responses','navigation and authentication controls','form values other than video title and description'] }
+        excludes:['unloaded rows','chart-only series','hidden API responses','navigation and authentication controls',guided?'all form values':'form values other than video title and description'] }
     };
   }
 }
