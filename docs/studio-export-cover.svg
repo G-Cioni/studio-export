@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" width="1200" height="510" role="img" aria-labelledby="title desc">
+<title id="title">Studio Export</title><desc id="desc">Raw YouTube Analytics into one private JSON. CLI first, Chrome optional.</desc>
+<defs><pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#d8e970" stroke-opacity=".12"/></pattern></defs>
+<path fill="#181c18" d="M0 0h1200v510H0z"/><path fill="#222a21" d="M724 0h476v510H681z"/><path fill="url(#grid)" d="M724 0h476v510H681z"/>
+<path stroke="#566451" d="M59 49h584M59 447h584"/><rect x="60" y="75" width="52" height="52" rx="13" fill="#d8e970"/>
+<path d="M72 88h28v15m-28-15v27h11m-4-21 7 4-7 4zM96 104v14m-6-6 6 6 6-6" fill="none" stroke="#212719" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="107" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#f3f2e8">STUDIO EXPORT</text>
+<g font-family="Arial,sans-serif" font-size="58" font-weight="bold" letter-spacing="-2">
+  <text x="59" y="216" fill="#f3f2e8">Raw YouTube data.</text><text x="59" y="286" fill="#d8e970">One private JSON.</text>
+</g>
+<g fill="#c9d3c4" font-family="Arial,sans-serif" font-size="22"><text x="61" y="355">Official APIs via the CLI.</text><text x="61" y="391">Chrome for visible Studio views and reports.</text></g>
+<text x="61" y="478" font-family="monospace" font-size="16" letter-spacing="2" fill="#aab7a7">LOCAL EXPORT · NO TELEMETRY</text>
+<rect x="720" y="93" width="421" height="315" rx="14" fill="#121612" stroke="#647359"/>
+<path stroke="#455342" d="M720 137h421"/>
+<g fill="#959f92"><circle cx="745" cy="116" r="3"/><circle cx="758" cy="116" r="3"/><circle cx="771" cy="116" r="3"/></g>
+<text x="790" y="121" font-family="monospace" font-size="14" fill="#aab7a7">STUDIO EXPORT CLI</text>
+<g font-family="monospace" font-size="17"><text x="744" y="188" fill="#d8e970">$ ./studio-export.command</text><text x="744" y="237" fill="#e9ecdf">studio-export-per-ai.json</text><text x="744" y="278" fill="#aeb9aa">  coverage  · what was returned</text><text x="744" y="314" fill="#aeb9aa">  sources   · raw JSON or CSV</text></g>
+<path stroke="#455342" d="M744 343h371"/>
+<text x="744" y="375" font-family="monospace" font-size="14" fill="#aab7a7">EXAMPLE FILE STRUCTURE</text>
+</svg>

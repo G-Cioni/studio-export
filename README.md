@@ -1,73 +1,54 @@
 <div align="center">
-  <img src="docs/studio-export-cover.png" width="880" alt="Studio Export: take your YouTube Studio data with you. Export JSON or CSV without an account connection.">
-  <p><strong>Use your channel’s data without giving another tool access to your channel.</strong></p>
-  <p><a href="https://github.com/G-Cioni/studio-export/releases/latest"><strong>Get Studio Export</strong></a> · <a href="#quick-start">Quick start</a> · <a href="docs/sample-export.json">Sample JSON</a> · <a href="README.it.md">Italiano</a></p>
+  <img src="docs/studio-export-cover.svg" width="880" alt="Studio Export. Raw YouTube data in one private JSON. Official APIs via the CLI, with Chrome as an optional fallback.">
+  <p><a href="https://github.com/G-Cioni/studio-export/releases/latest"><strong>Download CLI or Chrome</strong></a> · <a href="docs/setup.md">Google setup guide</a> · <a href="#coverage-and-known-limits">Known limits</a> · <a href="README.it.md">Italiano</a></p>
 </div>
 
-## Get your data out. Decide where it goes next.
+## Choose your workflow
 
-Studio Export has two local tools. **Use the CLI first** to collect raw numbers from YouTube’s official APIs into one JSON for your AI. Keep the Chrome extension for a visible Studio page or a report you downloaded manually. Neither uploads your data.
+| Goal | Tool | Result |
+| --- | --- | --- |
+| Analyze your channel or its videos with raw numbers | **CLI, recommended** | Official YouTube API responses, a coverage manifest and one JSON bundle for analysis. |
+| Save what’s visible in Studio or combine reports downloaded manually | **Chrome extension, optional** | Snapshots, local CSV/ZIP import, and a guided checklist for clicks, retention and traffic on one video. |
 
-## CLI: the shortest path for raw data
+Both run locally. The CLI authenticates directly with Google using your OAuth Desktop client. The extension uses the Studio tab you authorize. Neither sends the export to an AI service.
 
-1. Use your own Google OAuth Desktop client. Follow the [one-time setup guide](tools/youtube-api/README.md#run), then keep the client JSON outside the repository in your local configuration.
-2. From the CLI ZIP, double-click **studio-export.command** on macOS (Node.js 22+), or run `node cli.mjs`. Select your YouTube account in Google.
-3. Give your AI **studio-export-per-ai.json** from the new dated folder in `~/YouTube private exports`. This covers the last 90 days by default. If the bundle is too large, the folder still holds the raw data and coverage manifest.
+## CLI quick start
 
-The CLI does not claim data Google did not return. **Impressions and CTR** need available Reach reports via `--reporting`; it never starts a reporting job on its own. Retention and audience breakdowns can be empty. Credentials, tokens and exports do not belong in this repository.
+1. Complete the [one-time Google Cloud setup](docs/setup.md). No API key or pasted access token is required.
+2. With **Node.js 22+**, unzip the CLI download and double-click **`studio-export.command`** on macOS, or run `node cli.mjs` from the extracted folder. Select the channel’s Google account in the browser.
+3. Open the new dated folder in `~/YouTube private exports`. Use **`studio-export-per-ai.json`** as the analysis input. Check `manifest.json` to see what was retrieved, empty or unavailable.
 
-## Chrome: optional fallback
+The default window is the last 90 days through yesterday (UTC). Override it with `--from YYYY-MM-DD --to YYYY-MM-DD`. See the [CLI reference](tools/youtube-api/README.md) for exact report coverage and options.
 
-| If you want to… | Use |
-| --- | --- |
-| Save one report or video page | **Add this view** captures the readable content currently shown. |
-| Gather several views on a single visit | **Record while you browse** captures the readable views you open in that Studio tab. A REC indicator stays visible after the popup closes. |
-| Keep every table in an official Analytics download | **Import full report · ZIP or CSV**. The ZIP stays one report, with a list of its tables and row counts. |
-| Prepare an AI brief about one video | **Analyze this video** selects the current Studio video and creates one JSON for clicks, retention and traffic. |
-| Gather analytics without going page by page | **Collect visible analytics** opens the supported views in a disposable background tab. On a channel page, use **Collect channel analytics**. |
+## Coverage and known limits
 
-## Quick start
+| Data | What works | What to watch for |
+| --- | --- | --- |
+| Channel and upload inventory | Resolves the authorized channel and paginates its uploads. Reads metadata for videos verified to belong to that channel. | Not a backup of video files, captions, comments, or deleted uploads. If the account has access to several channels, select the intended channel explicitly. |
+| Views, watch time, engagement and breakdowns | Queries official [Analytics channel and video reports](https://developers.google.com/youtube/analytics/channel_reports), including supported traffic, device and geography breakdowns. | Availability varies by metric, video and date. There is no single export of every Studio field. The last fully processed day can be earlier than the requested end date. |
+| Audience and retention | Requests supported aggregate demographics and video retention by elapsed position. | Google can return no rows. That is **not zero**, and average duration is not a substitute for a retention curve. No individual viewer data. |
+| Impressions and CTR | `--reporting` reads existing [Reach CSVs](https://developers.google.com/youtube/reporting/v1/reports/channel_reports#reach), when available. | Enabling the API does not create a report. Studio Export never creates jobs; a new job generates files asynchronously, with only a [limited historical window](https://developers.google.com/youtube/reporting/v1/reports). |
+| Local export size | Raw source files and `manifest.json` are written separately. The optional combined JSON preserves source values. | The combined file is capped at **25 MiB**; if skipped, use the raw files. API, request and local storage limits are surfaced rather than hidden. |
 
-1. Download the **Chrome ZIP** from the [latest release](https://github.com/G-Cioni/studio-export/releases/latest) and unzip it.
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the `extension/` folder.
-3. Open [YouTube Studio](https://studio.youtube.com/) and launch **Studio Export** from Chrome’s Extensions menu.
-4. Capture a view, start a recording, or import a report. Then select **Download JSON** or **Download CSV**.
+**Verified:** the CLI completed an authenticated export on a real owner-authorized channel. Analytics returned usable reports; some retention and audience queries returned no rows, and no Reach job was active on that channel. Automated tests use synthetic fixtures and cover the OAuth callback, raw value preservation, limits and Chrome capture. No real channel data is committed.
 
-Chrome 114 or newer. English by default; select **Italiano** in the popup to switch. There’s no build step or extra sign-in. This is not a Chrome Web Store listing.
+## Chrome fallback
 
-## Analyze one video
+1. Unzip the **Chrome** download from [Releases](https://github.com/G-Cioni/studio-export/releases/latest). Open `chrome://extensions`, enable **Developer mode**, and use **Load unpacked** on the `extension/` folder.
+2. In YouTube Studio, select **Analyze this video** from a video tab, or **Export channel overview** for the supported channel views. Recording and single-view capture are under **Manual tools**.
+3. If a metric is missing, download the relevant CSV/ZIP in [Studio Advanced Mode](https://support.google.com/youtube/answer/9717005) and add it to Studio Export. Studio's individual report export limit is 500 rows.
 
-Open a video in Studio and choose **Analyze this video**. The current video is selected automatically. Collect its Overview, Reach, Engagement and Audience views without leaving your tab. The combined brief checks clicks, audience retention and traffic together; it shows what each question still needs. Studio snapshots provide context, not the underlying chart data. Use the guided steps to import the official CSV or ZIP if Studio offers it.
+The extension captures readable views, not hidden chart series or all videos. Video scope is established by a matching video ID, never by title. A table without an ID needs explicit confirmation. Its session collection is temporary; download it before closing Chrome. [Example video report (synthetic)](docs/sample-video-analysis.json) · [Example view export (synthetic)](docs/sample-export.json).
 
-Records carrying a matching video ID can be associated directly. For a file with no video ID, confirm the specific table only if you know it belongs to that video. The export distinguishes that confirmation from an ID match. It never joins data by title alone. Missing dates and incompatible evidence stay visible; a partial brief is marked as partial rather than filled in.
+## Privacy and development
 
-See a [synthetic analysis package](docs/sample-video-analysis.json). The result is one JSON with all three questions, shared evidence, sources and instructions for an AI. Studio Export does not send it to an AI or draw conclusions for you.
-
-<details>
-  <summary>See the checklist with synthetic data</summary>
-  <img src="docs/video-analysis.png" width="780" alt="Studio Export checks which fields and sources are available for a fictional video.">
-</details>
-
-## What the export can and can’t see
-
-- **Views:** Studio has to render the data before the extension can capture it. A chart label is not a data series. In recording mode, stay on a view long enough for it to load; the export reports skipped or truncated observations. Recording stops if you leave Studio or close the tab. For a bounded automatic pass, collect a video’s four supported analytics views or a channel’s Overview, Content and Audience. Neither is a full account export.
-- **Official reports:** In [Analytics → Advanced mode → Export current view](https://support.google.com/youtube/answer/9717005), select the dates, filters and breakdown you need. YouTube limits that individual export to 500 rows. Studio Export can combine multiple reports; it does not invent rows beyond what YouTube exported.
-- **Formats:** JSON keeps each source, table and value distinct. CSV uses one line per field or cell so mixed reports can share one file. Values that a spreadsheet might interpret as formulas are escaped in CSV. The input value is preserved in JSON.
-
-[See a small synthetic JSON export](docs/sample-export.json).
-
-## Privacy and local limits
-
-Manual capture uses Chrome’s temporary access to the selected tab. Automatic collection may ask for optional access to YouTube Studio; it uses this only when you start a collection. It never navigates your original tab or changes anything in Studio. Comments are off by default. It does not read cookies or call undocumented endpoints, and has no telemetry or upload feature. Review your file before sharing it: a Studio export may contain private metrics or nonpublic titles.
-
-A recording is limited to one tab, 60 minutes or 200 observations. Collections hold up to 80 entries and 7 MiB of JSON, subject to Chrome’s session quota. The collection is cleared when Chrome closes. For ZIP imports, see the [format limits](README.it.md#limiti-dei-file). This is an independent project, not affiliated with YouTube or Google.
-
-## Develop and verify
+No telemetry, account passwords or cookie collection. The CLI requests read-only Google scopes and does not persist access tokens. Downloaded reports can include private metrics or titles: review them before sharing. Never commit the OAuth client JSON, tokens or exported data. See [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies).
 
 ```sh
+node --test tools/youtube-api/*.test.mjs
 npm ci
 npx playwright install chromium
 PLAYWRIGHT_MODULE=playwright npm test
 ```
 
-The suite uses synthetic data in an isolated Chromium profile. It covers capture, recording across navigation, comment opt-in, import of official report-shaped archives and downloads. There is no real channel data in this repository. When opening an issue, use a synthetic example instead of uploading your export.
+Independent project. Not affiliated with YouTube or Google.
