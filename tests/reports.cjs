@@ -4,6 +4,7 @@
 const assert=require('node:assert/strict'), zlib=require('node:zlib'), path=require('node:path');
 const {importArchive,LIMIT}=require('../extension/report.js');
 const {pack}=require('../extension/data.js');
+const {textError}=require('../extension/i18n.js');
 function checksum(b) { let crc=-1;for(const x of b){crc^=x;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(-(crc&1)&0xedb88320);}return (~crc)>>>0; }
 function fixture(defs){
   const pieces=[], index=[];let offset=0;
@@ -61,7 +62,7 @@ async function unit(){
     [fixture([{name:'x.csv',body:'a'.repeat(100000),method:8,size:17}]),/dimensione dichiarata/],
     [fixture([{name:'x.csv',body:',x'.repeat(200001),method:8}]),/200.000 celle/]
   ];
-  for(const [input,match] of rejected) await assert.rejects(importArchive(input,'fixture.zip'),match);
+  for(const [input,match] of rejected) await assert.rejects(importArchive(input,'fixture.zip'),err=>match.test(textError('it',err.studioFault)));
   console.log('PASS ZIP parser: stored/deflate+descriptor, 4 CSV, 616 rows, nested paths, encoding and '+rejected.length+' negative cases.');
 }
 async function browser(){
@@ -72,13 +73,15 @@ async function browser(){
    context=await chromium.launchPersistentContext(dir,{channel:'chromium',headless:true,acceptDownloads:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext]});
    const p=context.pages()[0];await p.goto('chrome://extensions');
    const id=await p.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
-   await p.goto('chrome-extension://'+id+'/popup.html');await p.getByText(/Qui puoi comunque/).waitFor();
+   await p.goto('chrome-extension://'+id+'/popup.html');await p.getByText(/You can still import/).waitFor();
    const attach=(name,buffer)=>p.locator('#csv').setInputFiles({name,mimeType:'application/zip',buffer});
-   await attach('report.zip',valid); await p.getByText(/1 report ZIP importati per intero/).waitFor();
-   await p.getByText(/report.zip · 4 tabelle CSV · 616 righe/).click();
-   await p.getByText('report/Table data.csv · 612 righe',{exact:true}).waitFor();
-   await p.getByText('extra.txt · non importato (non CSV)',{exact:true}).waitFor();
-   await attach('invalid.zip',broken);await p.getByText(/broken.csv.*interrotto/).waitFor();
+   await attach('report.zip',valid); await p.getByText(/1 full ZIP report imported/).waitFor();
+   await p.getByText(/report.zip · 4 CSV tables · 616 rows/).click();
+   await p.getByText('report/Table data.csv · 612 rows',{exact:true}).waitFor();
+   await p.getByText('extra.txt · Not imported (not CSV)',{exact:true}).waitFor();
+   await attach('invalid.zip',broken);await p.getByText(/broken.csv.*ended inside a quoted field/).waitFor();
+   await p.getByLabel('Language').selectOption('it');
+   await p.getByText(/broken.csv.*interrotto/).waitFor();
    assert.equal(await p.locator('#count').innerText(),'1');
    await p.reload(); await p.getByText(/report.zip · 4 tabelle/).waitFor();
    const [download]=await Promise.all([p.waitForEvent('download'),p.click('#save')]);

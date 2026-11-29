@@ -3,7 +3,8 @@
   'use strict';
   const data = globalThis.StudioExport || (typeof require === 'function' && require('./data.js'));
   const LIMIT = Object.freeze({ zipBytes:6*1024*1024, members:128, fileBytes:data.FILE_LIMIT, totalCsvBytes:5*1024*1024, pathBytes:1024 });
-  const fail = msg => { throw Error(msg); };
+  const {fault,inFile}=globalThis.StudioI18n||(typeof require==='function'&&require('./i18n.js'));
+  const fail=(key,...args)=>{throw fault(key,...args);};
   const utf8 = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
   const table = Uint32Array.from({length:256},(_,i)=>{
     let n=i;
@@ -18,70 +19,70 @@
   function decodeCsv(bytes) {
     const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
     let text;
-    try { text=new TextDecoder(encoding,{fatal:true}).decode(bytes); } catch { fail('CSV non leggibile come UTF-8 o UTF-16 con BOM.'); }
-    if(text.includes('\0')) fail('Il file non sembra un CSV testuale.');
+    try { text=new TextDecoder(encoding,{fatal:true}).decode(bytes); } catch { fail('csvEncoding'); }
+    if(text.includes('\0')) fail('csvNotText');
     const report=data.parseCsv(text);
     const malformed=report.rows.findIndex(row=>row.length!==report.header.length);
-    if(malformed>=0) fail(`Record CSV ${malformed+2}: attesi ${report.header.length} campi, trovati ${report.rows[malformed].length}.`);
+    if(malformed>=0) fail('csvWidth',malformed+2,report.header.length,report.rows[malformed].length);
     return {encoding,...report};
   }
   function getIndex(raw) {
     const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength), n=raw.length;
     const u16=i=>view.getUint16(i,true), u32=i=>view.getUint32(i,true);
-    function need(i,count,limit=n) { if(i<0 || i+count>limit) fail('ZIP incompleto o indice non valido.'); }
+    function need(i,count,limit=n) { if(i<0 || i+count>limit) fail('zipIndex'); }
     // EOCD may have a 65,535-byte comment. Match only records ending at EOF.
     let end=-1;
     for(let i=n-22;i>=Math.max(0,n-65557);i--) {
       if(u32(i)===0x06054b50 && i+22+u16(i+20)===n) {end=i;break;}
     }
-    if(end<0) fail('ZIP non riconosciuto o incompleto.');
-    if(u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10)) fail('Gli ZIP suddivisi in volumi non sono supportati.');
+    if(end<0) fail('zipUnrecognized');
+    if(u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10)) fail('zipSplit');
     const count=u16(end+10), start=u32(end+16), size=u32(end+12);
-    if(count===65535 || size===0xffffffff || start===0xffffffff) fail('ZIP64 non supportato. Usa lo ZIP originale del report.');
-    if(count>LIMIT.members) fail('Lo ZIP supera il limite di 128 voci.');
-    if(start+size!==end) fail('Indice ZIP non coerente.');
+    if(count===65535 || size===0xffffffff || start===0xffffffff) fail('zip64');
+    if(count>LIMIT.members) fail('zipEntryLimit');
+    if(start+size!==end) fail('zipIndexSize');
     const items=[], known=new Set(), spans=[];
     let pos=start, total=0;
     for(let k=0;k<count;k++) {
       need(pos,46,end);
-      if(u32(pos)!==0x02014b50) fail('Indice ZIP danneggiato.');
+      if(u32(pos)!==0x02014b50) fail('zipDamagedIndex');
       const flags=u16(pos+8), method=u16(pos+10), crc=u32(pos+16), packed=u32(pos+20), unpacked=u32(pos+24);
       const len=u16(pos+28), extra=u16(pos+30), comment=u16(pos+32), offset=u32(pos+42);
       need(pos+46,len+extra+comment,end);
-      if(u16(pos+34)!==0 || [packed,unpacked,offset].includes(0xffffffff)) fail('ZIP64 o ZIP multivolume non supportato.');
-      if(flags & ~0x080e) fail('ZIP cifrato o con opzioni non supportate.');
-      if(!len || len>LIMIT.pathBytes) fail('Nome file ZIP vuoto o troppo lungo.');
+      if(u16(pos+34)!==0 || [packed,unpacked,offset].includes(0xffffffff)) fail('zipUnsupportedFormat');
+      if(flags & ~0x080e) fail('zipEncrypted');
+      if(!len || len>LIMIT.pathBytes) fail('zipNameLength');
       const nameBytes=raw.subarray(pos+46,pos+46+len);
       let path;
-      try {path=utf8.decode(nameBytes);} catch {fail('I nomi dei file nello ZIP devono essere in UTF-8.');}
+      try {path=utf8.decode(nameBytes);} catch {fail('zipNameEncoding');}
       const dir=path.endsWith('/'), canonical=(dir?path.slice(0,-1):path);
-      if(/[\\:\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(path) || canonical.split('/').some(p=>!p||p==='.'||p==='..')) fail('Percorso non valido nello ZIP.');
+      if(/[\\:\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(path) || canonical.split('/').some(p=>!p||p==='.'||p==='..')) fail('zipInvalidPath');
       const identifier=canonical.normalize('NFC').toLowerCase();
-      if(known.has(identifier)) fail('Percorso duplicato nello ZIP: '+path);
+      if(known.has(identifier)) fail('zipDuplicate',path);
       known.add(identifier);
-      if((u32(pos+38)>>>28)===10) fail('I collegamenti simbolici non sono supportati.');
-      if(dir && unpacked!==0) fail('Cartella ZIP non valida.');
+      if((u32(pos+38)>>>28)===10) fail('zipLink');
+      if(dir && unpacked!==0) fail('zipDirectory');
       need(offset,30,start);
       if(u32(offset)!==0x04034b50 || u16(offset+6)!==flags || u16(offset+8)!==method || u16(offset+26)!==len)
-        fail('Intestazione locale incoerente per '+path);
+        fail('zipLocalHeader',path);
       if(!(flags&8) && (u32(offset+14)!==crc || u32(offset+18)!==packed || u32(offset+22)!==unpacked))
-        fail('Dimensione o CRC incoerente per '+path);
+        fail('zipLocalSize',path);
       const dataStart=offset+30+len+u16(offset+28);
       need(offset+30,dataStart-(offset+30)+packed,start);
-      if(!nameBytes.every((b,i)=>raw[offset+30+i]===b)) fail('Nomi locali incoerenti nello ZIP.');
+      if(!nameBytes.every((b,i)=>raw[offset+30+i]===b)) fail('zipLocalNames');
       spans.push([offset,dataStart+packed]);
       if(!dir && /\.csv$/i.test(path)) {
-        if(method!==0 && method!==8) fail('Compressione non supportata per '+path);
-        if(unpacked>LIMIT.fileBytes) fail(path+': limite di 2 MiB per CSV superato.');
+        if(method!==0 && method!==8) fail('zipCompression',path);
+        if(unpacked>LIMIT.fileBytes) fail('zipCsvSize',path);
         total+=unpacked;
-        if(total>LIMIT.totalCsvBytes) fail('I CSV decompressi superano 5 MiB complessivi.');
+        if(total>LIMIT.totalCsvBytes) fail('zipTotalSize');
       }
       items.push({path,dir,method,crc,packed,unpacked,dataStart});
       pos+=46+len+extra+comment;
     }
-    if(pos!==end) fail('Conteggio ZIP incoerente.');
+    if(pos!==end) fail('zipCount');
     spans.sort((a,b)=>a[0]-b[0]);
-    if(spans.some(([begin],i)=>i&&begin<spans[i-1][1])) fail('Voci ZIP sovrapposte.');
+    if(spans.some(([begin],i)=>i&&begin<spans[i-1][1])) fail('zipOverlap');
     return items;
   }
   async function content(raw,m) {
@@ -89,7 +90,7 @@
     let out=input;
     if(m.method===8) {
       let ds;
-      try { ds=new DecompressionStream('deflate-raw'); } catch {fail('Aggiorna Chrome per aprire ZIP compressi, oppure importa i CSV estratti.');}
+      try { ds=new DecompressionStream('deflate-raw'); } catch {fail('chromeDeflate');}
       const reader=new Blob([input]).stream().pipeThrough(ds).getReader();
       // Allocate only the declared size and enforce it while streaming, before any concatenation.
       out=new Uint8Array(m.unpacked);
@@ -98,26 +99,26 @@
         while(true) {
           const {done,value}=await reader.read();
           if(done) {finished=true;break;}
-          if(used+value.length>out.length) fail('Il contenuto supera la dimensione dichiarata.');
+          if(used+value.length>out.length) fail('zipExceedsSize');
           out.set(value,used);used+=value.length;
         }
-        if(used!==out.length) fail('Contenuto ZIP troncato.');
+        if(used!==out.length) fail('zipTruncated');
       } finally { if(!finished) await reader.cancel().catch(()=>{}); reader.releaseLock(); }
     }
-    if(out.length!==m.unpacked || crc32(out)!==m.crc) fail('Verifica dimensione/CRC non riuscita.');
+    if(out.length!==m.unpacked || crc32(out)!==m.crc) fail('zipCrc');
     return out;
   }
   async function importArchive(raw,filename) {
-    if(raw.byteLength>LIMIT.zipBytes) fail('Lo ZIP supera il limite di 6 MiB.');
+    if(raw.byteLength>LIMIT.zipBytes) fail('zipSize');
     const input=raw instanceof Uint8Array?raw:new Uint8Array(raw);
     const members=getIndex(input), tables=[], skipped=[], directories=[];
     for(const m of members) {
       if(m.dir) {directories.push(m.path);continue;}
       if(!/\.csv$/i.test(m.path)) {skipped.push(m.path);continue;}
       try {tables.push({path:m.path,...decodeCsv(await content(input,m))});}
-      catch(e) {fail(m.path+': '+e.message);}
+      catch(e) {throw inFile(m.path,e,'zipDecode');}
     }
-    if(!tables.length) fail('Nessun CSV nello ZIP. Se contiene altri ZIP, aprili e importa i report singolarmente.');
+    if(!tables.length) fail('zipNoCsv');
     return {kind:'analytics_report',filename:data.safeName(filename),imported_at:new Date().toISOString(),source:'user_selected_archive',
       coverage:{scope:'csv_files_in_selected_archive',csv_count:tables.length,row_count:tables.reduce((n,t)=>n+t.rows.length,0),
         archive_entry_count:members.length,skipped_non_csv:skipped,directories},tables};

@@ -1,14 +1,14 @@
 function captureStudio(allowComments, guided=false) {
-  try { return collect(); } catch(e) { return {error:e.message || 'Impossibile leggere la vista.',reason:e.reason||'unavailable'}; }
+  try { return collect(); } catch(e) { return {fault:e.studioKey||'unreadable',reason:e.reason||'unavailable'}; }
   function collect() {
     const origin = 'https://studio.youtube.com';
-    if (location.origin !== origin) throw Error('Apri una scheda di YouTube Studio.');
-    function refuse(reason,message) {const error=Error(message);error.reason=reason;throw error;}
+    if (location.origin !== origin) refuse('unsupported','notStudio');
+    function refuse(reason,studioKey) {throw Object.assign(Error(studioKey),{reason,studioKey});}
     const supportedGuided = /^(?:\/channel\/UC[\w-]{22}(?:\/(?:dashboard|analytics|videos|content|comments|community)(?:\/[^/]+)*)?|\/video\/[\w-]{11}\/(?:analytics|edit|comments|community)(?:\/[^/]+)*|\/(?:analytics|content|comments)(?:\/[^/]+)*)\/?$/i.test(location.pathname);
     const allowed = /^\/(channel\/UC[\w-]{22}|video\/[\w-]{11})(?:\/|$)/.test(location.pathname)
       || /^\/(?:analytics|content|comments)(?:\/|$)/.test(location.pathname);
     if (!allowed || (guided&&!supportedGuided) || /(?:^|\/)(?:account|settings|permissions|invite|billing|monetization|copyright|customization|translations|subtitle|subtitles)(?:\/|$)/i.test(location.pathname)) {
-      refuse('unsupported','Apri Dashboard, Contenuti, Analytics o il dettaglio di un video.');
+      refuse('unsupported','unsupportedView');
     }
     const language = document.documentElement.lang || null;
     const c = location.pathname.match(/\/channel\/(UC[\w-]{22})(?:\/|$)/);
@@ -17,7 +17,7 @@ function captureStudio(allowComments, guided=false) {
     const omit = 'script,style,template,noscript,iframe,svg,canvas,dialog,[role=dialog],nav,[role=navigation],footer,[contenteditable=true],[inert],[aria-hidden=true],input,textarea,select,#account-menu,[id*=avatar],ytcp-signin-dialog';
     const commentSurface = /(?:^|\/)(?:comments|community)(?:\/|$)/i.test(location.pathname)
       || !!document.querySelector('ytcp-comments-section,ytcp-comment-thread,ytcp-comments-app');
-    if (commentSurface && !allowComments) refuse('comments_excluded','La vista include commenti. Spunta il consenso solo se vuoi includerli nel file.');
+    if (commentSurface && !allowComments) refuse('comments_excluded','commentsExcluded');
     const commentSelector = 'ytcp-comments-section,ytcp-comment-thread,ytcp-comments-app,[id=comments]';
     const root = document.querySelector('main,[role=main]') || document.querySelector('ytcp-app') || document.body;
     const tables = [], text = [], headings = [], active_labels = [], chart_descriptions = [];
@@ -25,7 +25,7 @@ function captureStudio(allowComments, guided=false) {
     let chars = 0, cells = 0, truncated = false;
     function string(x,max=1000) {
       return String(x || '').replace(/\s+/gu,' ').trim()
-        .replace(/[\p{L}0-9._%+\-]+@[\p{L}0-9.\-]+\.[\p{L}]{2,}/giu,'[email omessa]')
+        .replace(/[\p{L}0-9._%+\-]+@[\p{L}0-9.\-]+\.[\p{L}]{2,}/giu,'[email redacted]')
         .slice(0,max);
     }
     function push(target,value) {
@@ -114,13 +114,13 @@ function captureStudio(allowComments, guided=false) {
       if (host.hidden || editor.hidden || !editor.getClientRects().length) return false;
       return getComputedStyle(editor).visibility === 'visible';
     }
-    if (!root || (guided && (root.getAttribute('aria-busy')==='true' || document.readyState==='loading'))) throw Error('Questa vista non è ancora pronta.');
+    if (!root || (guided && (root.getAttribute('aria-busy')==='true' || document.readyState==='loading'))) refuse('unavailable','unreadable');
     walk(root,null,null,null,null);
     const structured = tables.map(t => ({
       label:t.label,
       rows:t.rows.map(r => ({kind:r.kind,values:(r.fields.length ? r.fields : r.loose.map(x=>[x])).map(f=>f.join(' '))})).filter(r=>r.values.length)
     })).filter(t=>t.rows.length);
-    if (!structured.length && !text.length && !Object.keys(video_details).length) throw Error('Nessun dato leggibile. Attendi il caricamento o importa un CSV.');
+    if (!structured.length && !text.length && !Object.keys(video_details).length) refuse('unavailable','unreadable');
     return {
       kind:'snapshot', captured_at:new Date().toISOString(), channel_id:c?.[1] || null, video_id:v?.[1] || null,
       url:origin+location.pathname, language,

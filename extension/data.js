@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const {fault}=globalThis.StudioI18n||(typeof require==='function'&&require('./i18n.js'));
   const MB = 1024 * 1024;
   const FILE_LIMIT = 2 * MB;
   const SESSION_LIMIT = 7 * MB;
@@ -23,7 +24,7 @@
     const records = [];
     let row = [], field = '', state = 'start';
     let cells = 0;
-    const finishField = () => { if (++cells > 200000) throw Error('Il CSV supera il limite di 200.000 celle.'); row.push(field); field = ''; state = 'start'; };
+    const finishField = () => { if (++cells > 200000) throw fault('csvCells'); row.push(field); field = ''; state = 'start'; };
     const finishRow = () => { finishField(); records.push(row); row = []; };
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
@@ -35,12 +36,12 @@
       if (c === delimiter) { finishField(); continue; }
       if (c === '\r' || c === '\n') { if (c === '\r' && text[i+1] === '\n') i++; finishRow(); continue; }
       if (c === '"' && state === 'start') { state = 'quote'; continue; }
-      if (c === '"' || state === 'after') throw Error('Virgolette CSV non valide.');
+      if (c === '"' || state === 'after') throw fault('csvQuotes');
       field += c; state = 'plain';
     }
-    if (state === 'quote') throw Error('CSV interrotto dentro un campo.');
+    if (state === 'quote') throw fault('csvInterrupted');
     if (row.length || state !== 'start' || field) finishRow();
-    if (!records.length || !records[0].some(Boolean)) throw Error('CSV vuoto o senza intestazione.');
+    if (!records.length || !records[0].some(Boolean)) throw fault('csvEmpty');
     return { delimiter, header: records[0], rows: records.slice(1) };
   }
 

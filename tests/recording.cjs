@@ -55,7 +55,13 @@ async function run(){
     const web=await ctx.newPage();await web.goto(channel+'/analytics?debug=do-not-export');
     assert.equal(await web.locator('[data-studio-export-indicator]').count(),0);
     await p.goto(url);await p.click('#record');
+    await p.getByText(/Recording active|● Recording/).waitFor();
+    const cdp=await ctx.newCDPSession(web);
+    const badgeHas=async name=>(await cdp.send('Accessibility.getFullAXTree')).nodes.some(node=>node.name?.value===name);
+    await eventually(()=>badgeHas('● Studio Export · Stop recording'));
+    await p.getByLabel('Language').selectOption('it');
     await p.getByText(/Registrazione attiva/).waitFor();
+    await eventually(()=>badgeHas('● Studio Export · Ferma registrazione'));
     await p.close();
     await web.bringToFront();
     await web.locator('[data-studio-export-indicator]').waitFor();
@@ -74,6 +80,7 @@ async function run(){
     await web.goto(channel+'/analytics/delayed');
     await eventually(async()=>(await entries()).length===4);
     assert.ok((await entries())[3].headings.includes('Dati tardivi'));
+    await eventually(()=>badgeHas('● Studio Export · Ferma registrazione'));
     await web.goto(channel+'/comments');
     await eventually(async()=>(await rec()).skipped.comments_excluded===1);
     await web.goto(channel+'/settings');

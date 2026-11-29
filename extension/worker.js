@@ -1,7 +1,7 @@
 'use strict';
-importScripts('data.js','capture.js','observer.js');
+importScripts('i18n.js','data.js','capture.js','observer.js');
 
-const data=globalThis.StudioExport;
+const data=globalThis.StudioExport,i18n=globalThis.StudioI18n;
 const STUDIO='https://studio.youtube.com';
 const MAX_COUNT=80,MAX_ATTEMPTS=200,MAX_MINUTES=60;
 let queue=Promise.resolve();
@@ -11,7 +11,7 @@ const read=async()=>{
   return {entries:saved[data.key]||[],recording:saved[data.recKey]||null};
 };
 async function write(state) {
-  if(data.bytes(state.entries)>data.SESSION_LIMIT)throw Error('Pacchetto troppo grande. Scaricalo e continua in un nuovo pacchetto.');
+  if(data.bytes(state.entries)>data.SESSION_LIMIT)throw i18n.fault('collectionLarge');
   await chrome.storage.session.set({[data.key]:state.entries,[data.recKey]:state.recording});
 }
 function isStudio(url){try{return new URL(url).origin===STUDIO;}catch{return false;}}
@@ -30,21 +30,22 @@ async function deactivate(state,reason){
   void chrome.tabs.sendMessage(rec.tabId,{op:'rec-dispose',token:rec.token},{frameId:0}).catch(()=>{});
 }
 async function install(rec){
-  const [result]=await chrome.scripting.executeScript({target:{tabId:rec.tabId},func:observeStudio,args:[rec.token,rec.expires],world:'ISOLATED'});
-  if(result?.result!==true)throw Error('Osservatore non avviato.');
+  const language=(await chrome.storage.local.get(i18n.preferenceKey))[i18n.preferenceKey];
+  const [result]=await chrome.scripting.executeScript({target:{tabId:rec.tabId},func:observeStudio,args:[rec.token,rec.expires,i18n.indicator(language)],world:'ISOLATED'});
+  if(result?.result!==true)throw i18n.fault('permissionLost');
 }
 async function capture(tabId,comments,guided=false,documentId){
   const target=documentId?{tabId,documentIds:[documentId]}:{tabId};
   const [injection]=await chrome.scripting.executeScript({target,func:captureStudio,args:[!!comments,guided],world:'ISOLATED'});
-  if(!injection?.result)throw Error('Vista non ancora leggibile.');
+  if(!injection?.result)throw i18n.fault('unreadable');
   return injection.result;
 }
 function append(state,item){
-  if(state.entries.length>=MAX_COUNT)throw Error('Hai raggiunto 80 elementi. Scarica il pacchetto prima di continuare.');
+  if(state.entries.length>=MAX_COUNT)throw i18n.fault('collectionFull');
   state.entries=[...state.entries,{...item,id:crypto.randomUUID()}];
 }
 function snapshotResult(result){
-  if(result.error)throw Error(result.error);
+  if(result.fault)throw i18n.fault(result.fault);
   return result;
 }
 function recordSkip(rec,reason){
@@ -65,7 +66,7 @@ async function processRecorder(message,sender,state){
   try{result=await capture(rec.tabId,rec.comments,true,sender.documentId);}catch{
     recordSkip(rec,'unavailable');await write(state);return {active:true,retry:true};
   }
-  if(result.error){recordSkip(rec,result.reason||'unavailable');await write(state);return {active:true,retry:result.reason==='unavailable'};}
+  if(result.fault){recordSkip(rec,result.reason||'unavailable');await write(state);return {active:true,retry:result.reason==='unavailable'};}
   // Same route + same headings/filter context + same table structure is one view.
   // Transient counters and animations do not produce endless records.
   const signature=JSON.stringify([result.url,result.headings.slice(0,15),result.selected_labels.slice(0,20),result.tables.slice(0,8).map(t=>[t.label,t.rows.find(r=>r.kind==='header')?.values.slice(0,15)||[]])]);
@@ -96,27 +97,27 @@ async function dispatch(message,sender){
   if(sender.url!==chrome.runtime.getURL('popup.html'))return processRecorder(message,sender,state);
   switch(message.op){
     case 'start':{
-      if(state.recording?.active)throw Error('Una registrazione è già in corso. Fermala prima di iniziarne un’altra.');
-      if(state.entries.length>=MAX_COUNT)throw Error('Hai raggiunto 80 elementi. Scarica il pacchetto prima di continuare.');
+      if(state.recording?.active)throw i18n.fault('alreadyRecording');
+      if(state.entries.length>=MAX_COUNT)throw i18n.fault('collectionFull');
       const tab=await chrome.tabs.get(message.tabId);
-      if(!isStudio(tab.url))throw Error('Apri il popup dalla scheda di YouTube Studio.');
+      if(!isStudio(tab.url))throw i18n.fault('notStudio');
       const rec={token:crypto.randomUUID(),tabId:tab.id,activity:'visited_studio_views',active:true,
         started_at:new Date().toISOString(),expires:Date.now()+MAX_MINUTES*60*1000,comments:!!message.comments,attempts:0,saved:0,truncated:0,duplicates:0,skipped:{},seen:[]};
       state.recording=rec;
       await write(state);
       try{await install(rec);await badge(rec.tabId,true);}
-      catch{await deactivate(state,'permission_lost');throw Error('Non posso leggere questa scheda. Apri Studio Export dalla scheda di YouTube Studio e riprova.');}
+      catch{await deactivate(state,'permission_lost');throw i18n.fault('permissionLost');}
       break;
     }
     case 'stop':await deactivate(state,'manual');break;
     case 'manual':{
       const tab=await chrome.tabs.get(message.tabId);
-      if(!isStudio(tab.url))throw Error('Apri il popup dalla scheda di YouTube Studio.');
+      if(!isStudio(tab.url))throw i18n.fault('notStudio');
       const result=snapshotResult(await capture(tab.id,message.comments));
       append(state,result);await write(state);break;
     }
     case 'append':
-      if(!['csv','analytics_report'].includes(message.item?.kind))throw Error('Tipo di dato non valido.');
+      if(!['csv','analytics_report'].includes(message.item?.kind))throw i18n.fault('invalidType');
       append(state,message.item);await write(state);break;
     case 'remove':
       state.entries=state.entries.filter((x,i)=>message.id?x.id!==message.id:i!==message.index);
@@ -124,13 +125,13 @@ async function dispatch(message,sender){
     case 'clear':
       await deactivate(state,'cleared');
       state.entries=[];state.recording=null;await write(state);break;
-    default:throw Error('Operazione non riconosciuta.');
+    default:throw i18n.fault('operationError');
   }
   return {state};
 }
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(!message?.op)return;
-  serial(()=>dispatch(message,sender)).then(respond,e=>respond({error:e.message||'Operazione non riuscita.'}));
+  serial(()=>dispatch(message,sender)).then(respond,e=>respond({error:i18n.describe(e)}));
   return true;
 });
 chrome.tabs.onUpdated.addListener((tabId,change,tab)=>{
@@ -148,5 +149,15 @@ chrome.tabs.onRemoved.addListener(tabId=>{
   void serial(async()=>{
     const state=await read();
     if(state.recording?.active && state.recording.tabId===tabId)await deactivate(state,'tab_closed');
+  }).catch(()=>{});
+});
+
+chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area!=='local'||!changes[i18n.preferenceKey])return;
+  void serial(async()=>{
+    const {recording}=await read();
+    if(!recording?.active)return;
+    const copy=i18n.indicator(changes[i18n.preferenceKey].newValue);
+    await chrome.tabs.sendMessage(recording.tabId,{op:'rec-language',token:recording.token,copy},{frameId:0}).catch(()=>{});
   }).catch(()=>{});
 });

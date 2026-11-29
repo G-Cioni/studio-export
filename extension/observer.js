@@ -1,8 +1,8 @@
 /* Installed in the isolated web-page world, only on explicit start. */
-function observeStudio(token,expiresAt) {
-  if(location.origin!=='https://studio.youtube.com')throw Error('Scheda non supportata.');
+function observeStudio(token,expiresAt,copy) {
+  if(location.origin!=='https://studio.youtube.com')return false;
   const previous=globalThis.__studioExportObserver;
-  if(previous?.token===token)return true;
+  if(previous?.token===token){previous.translate(copy);return true;}
   previous?.dispose();
 
   let timer, tick, dirtyAt=Date.now(), href=location.href, pending=true, disposed=false, sent=0,retries=0;
@@ -14,12 +14,14 @@ function observeStudio(token,expiresAt) {
   const badge=document.createElement('div'), root=badge.attachShadow({mode:'closed'}), button=document.createElement('button');
   badge.dataset.studioExportIndicator='';
   Object.assign(badge.style,{position:'fixed',bottom:'16px',right:'16px',zIndex:'2147483647',maxWidth:'calc(100vw - 32px)'});
-  button.type='button';button.textContent='● Studio Export · Ferma registrazione';
+  let phase='stop';
+  button.type='button';translate(copy);
   Object.assign(button.style,{font:'600 13px system-ui',background:'#872132',color:'#fff',border:'2px solid #fff',borderRadius:'12px',padding:'8px 11px',cursor:'pointer',boxShadow:'0 4px 16px #0006'});
   button.onclick=async event=>{
     if(!event.isTrusted)return;
-    button.disabled=true;button.textContent='Arresto…';
-    try{await send('rec-stop');dispose();}catch{button.disabled=false;button.textContent='Fermare da Studio Export';}
+    button.disabled=true;phase='stopping';translate(copy);
+    try{const response=await send('rec-stop');if(!response||response.error)throw Error('Stop failed');dispose();}
+    catch{button.disabled=false;phase='fallback';translate(copy);}
   };
   root.append(button);
   document.documentElement.append(badge);
@@ -28,7 +30,14 @@ function observeStudio(token,expiresAt) {
   function route(){if(href===location.href)return;href=location.href;mark();}
   function visible(){if(!document.hidden)mark();else clearTimeout(timer);}
   function input(event){if(event.isTrusted && event.target!==badge && !badge.contains(event.target))mark();}
-  function receive(message){if(message?.op==='rec-dispose' && message.token===token)dispose();}
+  function translate(next){
+    copy=next;button.lang=copy.language;button.textContent=copy[phase];
+  }
+  function receive(message){
+    if(message?.token!==token)return;
+    if(message.op==='rec-dispose')dispose();
+    else if(message.op==='rec-language')translate(message.copy);
+  }
   function dispose(){
     if(disposed)return;
     disposed=true; clearTimeout(timer); clearInterval(tick); observer.disconnect();
@@ -50,7 +59,7 @@ function observeStudio(token,expiresAt) {
     },wait);
   }
 
-  globalThis.__studioExportObserver={token,dispose};
+  globalThis.__studioExportObserver={token,dispose,translate};
   document.addEventListener('click',input,true);
   document.addEventListener('change',input,true);
   document.addEventListener('visibilitychange',visible);
