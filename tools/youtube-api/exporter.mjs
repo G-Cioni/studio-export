@@ -247,7 +247,7 @@ async function runBulk(api,sink,channel,ownedCount,from,to,manifest){
 }
 
 export async function exportChannel({token,channel:target,from,to,maxRequests=2000,reporting=false,fetchImpl,sleep,sink}){
-  if(!CHANNEL.test(target||''))fail('invalid_channel_id');
+  if(target!==undefined&&!CHANNEL.test(target))fail('invalid_channel_id');
   if(Number.isNaN(exactDate(from))||Number.isNaN(exactDate(to))||from>to||from<'2005-01-01'||to>date(Date.now()))fail('invalid_date_window');
   const api=client({token,maxRequests,fetchImpl,sleep});
   const manifest={schema:'studio-export/youtube-official-api-v1',channel_id:target,requested_dates:{start:from,end:to},started_at:new Date().toISOString(),
@@ -268,6 +268,11 @@ export async function exportChannel({token,channel:target,from,to,maxRequests=20
     await pages(api,DATA+'channels',{mine:true,maxResults:DATA_PAGE,part:CHANNEL_PARTS},'items',items=>{
       for(const item of items)if(CHANNEL.test(item.id))owned.set(item.id,item);
     });
+    if(target===undefined){
+      if(!owned.size)fail('no_accessible_youtube_channel');
+      if(owned.size!==1)fail('multiple_channels_choose_channel');
+      target=owned.keys().next().value;manifest.channel_id=target;
+    }
     const channel=owned.get(target);
     if(!channel)fail('channel_not_owned_by_oauth_identity');
     const playlist=channel.contentDetails?.relatedPlaylists?.uploads;

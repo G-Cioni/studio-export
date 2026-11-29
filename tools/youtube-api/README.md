@@ -4,20 +4,20 @@ A separate read-only CLI, not a Chrome extension feature. It produces structured
 
 ## Run
 
-Requires Node.js 22+ and an OAuth access token for the Google account authorized to manage the **specific YouTube channel** (select that channel during authorization if applicable). Enable YouTube Data API v3 and YouTube Analytics API in your Cloud project; enable YouTube Reporting API only if using the bulk option. Request only:
+Requires Node.js 22+ and a personal Google Cloud project. Enable YouTube Data API v3 and YouTube Analytics API; enable YouTube Reporting API only for optional bulk reports. Configure the consent screen for your personal account (add it as a test user if the app is in Testing), and create an OAuth client of type **Desktop app**. Save the downloaded JSON privately on your Mac, outside any repository (e.g. `~/Library/Application Support/Studio Export/oauth-client.json`). The CLI opens Google in your default browser on macOS/Linux. Choose the account that manages the channel. It requests only:
 
 - `https://www.googleapis.com/auth/youtube.readonly`
 - `https://www.googleapis.com/auth/yt-analytics.readonly`
 
-This prototype consumes an access token via the environment. It never obtains, refreshes, prints or writes credentials. Do not use an API key, cookie, client secret or refresh token here. Do not put a literal token in command history, use a tracing shell, or run with the token in a shared process environment.
+The browser returns an authorization code over IPv4 loopback. The CLI uses PKCE, checks state and granted scopes, and exchanges the code only with Google. The short-lived access token stays in memory; no refresh token, cookies or CLI credentials are stored. Open your local client file via `--client`; never paste it into chat. For details see [Google’s desktop OAuth guide](https://developers.google.com/identity/protocols/oauth2/native-app).
 
 ```sh
 node tools/youtube-api/cli.mjs --catalog
-# Set YOUTUBE_ACCESS_TOKEN securely in the local environment before running.
-node tools/youtube-api/cli.mjs --channel UC_REPLACE_WITH_REAL_CHANNEL_ID \
-  --from 2026-01-01 --to 2026-06-30 --out "$HOME/YouTube private exports"
-unset YOUTUBE_ACCESS_TOKEN
+node tools/youtube-api/cli.mjs --client "$HOME/Downloads/client_secret_…json"
+node tools/youtube-api/cli.mjs --from 2026-01-01 --to 2026-06-30
 ```
+
+If only one channel is returned by Google the CLI selects it; use `--channel UC…` for more than one. By default the requested range is 90 inclusive days through yesterday (UTC); supply `--from` and `--to` for a different range. The output is a new dated folder in `~/YouTube private exports` by default. For an explicitly provided short-lived access token, the existing `YOUTUBE_ACCESS_TOKEN` mode remains available (never put token literals in shell history).
 
 Add `--reporting` to read **existing** supported bulk jobs. If a Reach job is absent, configure it with an appropriate owner-authorized Google Reporting workflow separately; this runner never creates one. Newly configured jobs do not imply full historical backfill. A request budget of 2,000 includes pagination and retry attempts. Set a higher or lower explicit budget with `--max-requests N` (1–20,000). Exit 2 means there is a partial export to inspect; exit 1 means no export was published. Ownership is required even for public channels.
 
