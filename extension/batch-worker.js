@@ -12,8 +12,9 @@ async function startBatch(message){
   const scope=batch.scope(source?.pendingUrl||source?.url);
   if(!scope||scope.kind!==message.kind||(scope.kind==='video'&&scope.id!==message.video))throw i18n.fault('batchWrongTab');
   if(!await chrome.permissions.contains(batch.permission))throw i18n.fault('batchPermission');
-  const steps=batch.plan(scope).map(step=>({...step,status:'waiting'}));
-  const job={kind:scope.kind,entity:scope.id,video:scope.kind==='video'?scope.id:null,steps,id:crypto.randomUUID(),status:'running',started:Date.now(),cancel:false};
+  const started=Date.now();
+  const steps=batch.plan(scope).map(step=>({...step,status:'waiting',planned_at:started}));
+  const job={kind:scope.kind,entity:scope.id,video:scope.kind==='video'?scope.id:null,steps,id:crypto.randomUUID(),status:'running',started,cancel:false};
   runningBatch=job;
   try{await batchStatus(job);}catch(e){runningBatch=null;throw e;}
   void runBatch(job,source.windowId);
@@ -42,65 +43,92 @@ async function runBatch(job,windowId){
         const actual=batch.scope(url);
         const safe=actual?.kind===job.kind&&actual.id===job.entity&&
           /^\/(?:channel|video)\/[^/]+\/analytics(?:\/|$)/.test(new URL(url).pathname);
-        return {status:'redirected',safeRedirect:safe?url:null};
+        return {status:'redirected',reason:'unexpected_destination',safeRedirect:safe?url:null};
       }
       if(tab.status==='complete'&&batch.same(url,step.url)){
+        if(step.visited_at==null){
+          step.visited_at=Date.now();
+          await batchStatus(job);
+        }
+        if(job.cancel)break;
         const result=await capture(id,false,true).catch(()=>null);
         if(result?.url&&batch.same(result.url,step.url)&&!result.fault&&
           (result.tables.length||result.accessible_visual_labels.length||result.visible_text.length>=3)){
           await stillOwn();
           if(job.cancel)break;
+          step.capture_completed_at=Date.now();
           return {status:result.coverage.truncated?'truncated':'saved',result};
         }
       }
       await sleep(280);
     }
-    return {status:job.cancel?'cancelled':'unavailable'};
+    return job.cancel?{status:'cancelled',reason:'user_cancelled'}:
+      {status:'unavailable',reason:step.visited_at?'no_readable_content_in_time':'navigation_not_confirmed'};
   }
   try {
     for(const step of job.steps){
       if(job.cancel||Date.now()>=deadline)break;
+      const previous=expected;
       if(id){
         const tab=await stillOwn();
-        if(!batch.same(tab.pendingUrl||tab.url,expected)){leave=true;throw Error('user_took_over');}
-        await chrome.tabs.update(id,{url:step.url});
+        if(!batch.same(tab.pendingUrl||tab.url,expected)){leave=true;throw Error('background_tab_changed');}
       }else{
         id=(await chrome.tabs.create({url:'about:blank',active:false,windowId})).id;
         // Let Chrome register the disposable page before starting its navigation.
         await sleep(180);
         const init=await stillOwn(), location=init.pendingUrl||init.url;
-        if(location&&location!=='about:blank'){leave=true;throw Error('user_took_over');}
+        if(location&&location!=='about:blank'){leave=true;throw Error('background_tab_changed');}
         if(job.cancel)break;
-        await chrome.tabs.update(id,{url:step.url});
       }
-      const previous=expected;expected=step.url;step.status='loading';await batchStatus(job);
-      const {status,result,safeRedirect}=await collect(step,Math.min(deadline,Date.now()+5300),previous);
-      step.status=status;
+      step.status='loading';
+      await batchStatus(job);
+      if(job.cancel)break;
+      step.navigation_requested_at=Date.now();
+      await chrome.tabs.update(id,{url:step.url});expected=step.url;
+      const {status,result,safeRedirect,reason}=await collect(step,Math.min(deadline,Date.now()+5300),previous);
+      step.status=status;step.reason=reason||null;
+      if(safeRedirect)step.redirect_path=new URL(safeRedirect).pathname;
+
       if(result){
         try{
-          const saved=await serial(async()=>{
-            if(job.cancel)return false;
+          const savedId=await serial(async()=>{
+            if(job.cancel)return null;
             const state=await read();
-            append(state,{...result,source:'automated_visible_analytics',batch_id:job.id});
-            await write(state);return true;
+            append(state,{...result,source:'automated_visible_analytics',batch_id:job.id,batch_route:step.name});
+            await write(state);return state.entries.at(-1).id;
           });
-          if(!saved)step.status='cancelled';
-        }catch{step.status='limit';job.cancel=true;}
+          if(savedId){
+            step.snapshot_id=savedId;step.saved_at=Date.now();
+            step.readable=batch.readableCounts(result);
+            if(step.status==='truncated')step.reason='extension_snapshot_limit';
+          }else{step.status='cancelled';step.reason='user_cancelled';}
+        }catch{step.status='limit';step.reason='collection_storage_limit';job.reason='collection_storage_limit';job.cancel=true;}
       }
+      step.finished_at=Date.now();
       await batchStatus(job);
       if(status==='redirected'){
         if(!safeRedirect){job.reason='redirected';break;}
         expected=safeRedirect;
       }
     }
-  }catch(e){job.reason=e.message==='user_took_over'?'user_took_over':e.message==='tab_closed'?'tab_closed':'unavailable';}
+  }catch(e){
+    job.reason=['user_took_over','tab_closed','background_tab_changed'].includes(e.message)?e.message:'unavailable';
+  }
   finally{
     if(id&&!leave){
       const tab=await chrome.tabs.get(id).catch(()=>null);
       if(tab&&!tab.active&&(!expected||batch.same(tab.pendingUrl||tab.url,expected)||job.reason==='redirected'))await chrome.tabs.remove(id).catch(()=>{});
     }
     job.status=job.cancel?'cancelled':'done';
-    for(const s of job.steps)if(s.status==='waiting'||s.status==='loading')s.status='not_run';
+    job.finished=Date.now();
+    if(!job.reason && job.cancel)job.reason='user_cancelled';
+    if(!job.reason && job.finished>=deadline && job.steps.some(s=>s.status==='waiting'||s.status==='loading'))job.reason='deadline';
+    for(const s of job.steps){
+      if(s.status==='waiting'){s.status='not_run';s.reason=job.reason||'not_attempted';}
+      else if(s.status==='loading'){
+        s.status=job.cancel?'cancelled':'unavailable';s.reason=job.reason||'navigation_not_confirmed';s.finished_at=job.finished;
+      }
+    }
     try{await batchStatus(job);}catch{/* Storage no longer available. */}finally{if(runningBatch===job)runningBatch=null;}
   }
 }
