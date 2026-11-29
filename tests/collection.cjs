@@ -50,6 +50,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    const name=u.pathname.split('/').at(-1);
    const table='<table><tr><th>Metric</th><th>Value</th></tr><tr><td>Views</td><td>37</td></tr></table>';
    let html='<main><h1>'+name+'</h1>'+table+'<p>Studio fixture</p></main>';
+   if(mode==='complete'&&name==='hub_overview')html='<main><h1>Studio preview</h1><p>Loading one</p><p>Loading two</p></main><script>setTimeout(()=>{document.querySelector("main").innerHTML='+JSON.stringify('<h1>Loaded overview</h1>'+table)+'},800)</script>';
    if(mode==='complete'&&name==='hub_audience')html='<main><h1>Audience</h1><p>Returning viewers</p><p>See details</p></main>';
    if(mode==='cancel'&&name==='hub_overview'||mode==='partial'&&name==='hub_content'||mode==='empty'&&name.startsWith('hub_'))
      html='<main aria-busy="true"></main>';
@@ -70,9 +71,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   a.equal(browser.pages().filter(x=>x.url().startsWith(origin)).length,1,'temporary tab closed');
   async function download(){
     const [d]=await Promise.all([batchPage.waitForEvent('download'),batchPage.locator('#batch-save').click()]);
+    a.match(d.suggestedFilename(),/^studio-export-channel-\d{4}-.*Z\.json$/);
     return JSON.parse(fs.readFileSync(await d.path(),'utf8'));
   }
   const collected=await download();
+  a.ok(collected.entries[0].headings.includes('Loaded overview'),'waits for populated analytics, not the initial shell');
   a.equal(collected.collection.counts.planned,3);
   a.equal(collected.collection.counts.visited,3);
   a.equal(collected.collection.counts.saved,3);
