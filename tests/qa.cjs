@@ -1,4 +1,4 @@
-const { chromium }=require(process.env.PLAYWRIGHT_MODULE);
+const { chromium }=require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const { mkdtempSync, readFileSync,writeFileSync,cpSync,rmSync }=require('node:fs');
 const assert=require('node:assert/strict'),path=require('node:path'),os=require('node:os');
 const real=path.resolve(__dirname,'../extension');
@@ -18,7 +18,7 @@ const controller=path.join(testExt,'popup.js');
 writeFileSync(controller,readFileSync(controller,'utf8').replaceAll('{active:true,currentWindow:true}',"{url:'https://studio.youtube.com/*'}"));
 const studio='https://studio.youtube.com';
 const cid='UCaBcDeFgHiJkLmNoPqRsTuV';
-const fixture=`<!doctype html><html lang=it><title>Analytics del canale</title><body><nav>Account privato</nav><main><h1>Analytics</h1><button aria-pressed=true>Ultimi 28 giorni</button><table aria-label="Rendimento"><thead><tr><th>Video</th><th>Impressioni</th></tr></thead><tbody><tr><td>Far ragionare la sabbia</td><td>1.234</td></tr><tr><td>Cioni Etc.</td><td></td></tr></tbody></table><div hidden>Should not leak</div><div id=account-menu>Another leak</div><p>demo@secret.test</p><input value="private-field"><div id=mock></div><script>document.querySelector('#mock').attachShadow({mode:'open'}).innerHTML='<p>Elemento nel DOM ombra</p>';</script></main></body></html>`;
+const fixture=`<!doctype html><html lang=it><title>Analytics del canale</title><body><nav>Account privato</nav><main><h1>Analytics</h1><button aria-pressed=true>Ultimi 28 giorni</button><table aria-label="Rendimento"><thead><tr><th>Video</th><th>Impressioni</th></tr></thead><tbody><tr><td>Come nasce un progetto</td><td>1.234</td></tr><tr><td>Appunti di montaggio</td><td></td></tr></tbody></table><div hidden>Should not leak</div><div id=account-menu>Another leak</div><p>demo@secret.test</p><input value="private-field"><div id=mock></div><script>document.querySelector('#mock').attachShadow({mode:'open'}).innerHTML='<p>Elemento nel DOM ombra</p>';</script></main></body></html>`;
 async function opened(extension, profile){
  const c=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,acceptDownloads:true,args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
  const p=c.pages()[0];
@@ -50,11 +50,17 @@ async function download(p){
   await test.p.goto(test.url);
   await test.p.locator('#capture').click();
   await test.p.getByText('Vista aggiunta. Puoi passare a un altro report.').waitFor();
+  if (process.env.EXTENSION_SCREENSHOT) {
+    await test.p.locator('#csv').setInputFiles({name:'analytics-demo-28-giorni.csv',mimeType:'text/csv',buffer:Buffer.from('Metrica,Valore\nCTR,2.5%\nImpressioni,1234')});
+    await test.p.getByText('1 CSV aggiunti.').waitFor();
+    await test.p.setViewportSize({width:370,height:490});
+    await test.p.screenshot({path:process.env.EXTENSION_SCREENSHOT,fullPage:true});
+  }
   let json=await download(test.p);
   const entry=json.entries[0], encoded=JSON.stringify(entry);
   assert.equal(entry.url,studio+'/channel/'+cid+'/analytics');
   assert.equal(entry.channel_id,cid);
-  assert.deepEqual(entry.tables[0].rows,[{kind:'header',values:['Video','Impressioni']},{kind:'data',values:['Far ragionare la sabbia','1.234']},{kind:'data',values:['Cioni Etc.','']}]);
+  assert.deepEqual(entry.tables[0].rows,[{kind:'header',values:['Video','Impressioni']},{kind:'data',values:['Come nasce un progetto','1.234']},{kind:'data',values:['Appunti di montaggio','']}]);
   for(const secret of ['do-not-keep','Should not leak','Another leak','Account privato','private-field','demo@secret.test']) assert.ok(!encoded.includes(secret),secret);
   assert.ok(entry.visible_text.includes('Elemento nel DOM ombra'));
   assert.ok(entry.selected_labels.includes('Ultimi 28 giorni'));
@@ -63,7 +69,7 @@ async function download(p){
   await test.p.locator('#comments').check();await test.p.locator('#capture').click();await test.p.getByText(/Vista aggiunta/).waitFor();
   await web.goto(studio+'/channel/'+cid+'/settings');
   await test.p.locator('#capture').click();await test.p.getByText(/Apri Dashboard/).waitFor();
-  json=await download(test.p);assert.equal(json.entries.length,2);assert.equal(json.entries[1].coverage.comments_enabled,true);
+  json=await download(test.p);assert.equal(json.entries.length,process.env.EXTENSION_SCREENSHOT ? 3 : 2);assert.equal(json.entries.at(-1).coverage.comments_enabled,true);
  }finally{await test.c.close();}
  console.log('PASS: CSV comma/semicolon, escaping and empty values, exact extension load and JSON download, real Chromium inject/extract on fixture, visible Shadow DOM, comments opt-in, account settings blocked.');
 } finally {rmSync(root,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1)});
