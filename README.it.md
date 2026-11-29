@@ -13,19 +13,19 @@ Porta fuori i dati di YouTube Studio senza dare a un altro strumento accesso al 
 
 ## Analizza un video
 
-Scegli un video e una domanda: clic, retention o sorgenti di traffico. Usa le viste come contesto e importa i report ufficiali per i numeri. La checklist distingue cosa hai da cosa manca. Puoi produrre un JSON mirato anche se i dati non bastano, ma i limiti sono segnalati.
+Apri il video in Studio e scegli **Analizza un video**: non devi copiare l’ID. La raccolta automatica visita Panoramica, Copertura, Coinvolgimento e Pubblico in una scheda temporanea. Ottieni un unico JSON per clic, fidelizzazione e traffico. Ogni domanda indica cosa è disponibile e quali passaggi fare se mancano ancora i report ufficiali. Le viste salvate danno contesto, non i dati sottostanti ai grafici.
 
 Vedi un [pacchetto di esempio](docs/sample-video-analysis.json). Un ID corrispondente collega il dato al video. Se il report non include l’ID, conferma la singola tabella solo se sai a quale video appartiene: il JSON conserva la provenienza. Non abbina per titolo e non invia il file a un’AI.
 
 ## Cosa raccoglie
 
-- Le viste leggono le tabelle e il testo già mostrati da Studio. Visite troppo brevi o dati non caricati possono non entrare nella raccolta; il riepilogo distingue i controlli saltati. Non cambia pagina da sola e non esporta un intero account.
+- Le viste leggono le tabelle e il testo già mostrati da Studio. Visite troppo brevi o dati non caricati possono non entrare nella raccolta; il riepilogo distingue i controlli saltati. Nella raccolta automatica, Studio Export può visitare le pagine Analytics supportate. Per il canale raccoglie Panoramica, Contenuti e Pubblico, non l’intero account né tutti i singoli video.
 - Gli ZIP salvano tutte le tabelle CSV come parti distinte del report. Se una tabella non si legge, viene rifiutato l’intero ZIP. Le 500 righe sono il limite della [singola vista esportata da YouTube](https://support.google.com/youtube/answer/9717005), non del JSON finale.
 - Il JSON conserva i dati come stringhe, compresi zeri e celle vuote. Il CSV usa una riga per campo o cella e protegge i valori che un foglio di calcolo potrebbe interpretare come formule.
 
 ## Dati locali
 
-Nessun upload, cookie, token o API privata. I commenti richiedono un consenso separato. La registrazione riguarda una sola scheda e si ferma quando esci da Studio, chiudi la scheda o raggiungi 60 minuti o 200 controlli. Salva il file prima di chiudere Chrome. Prima di condividerlo, verifica che non contenga dati che non vuoi diffondere.
+Nessun upload, cookie, token o API privata. Per la raccolta automatica Chrome può chiederti un permesso facoltativo per YouTube Studio. La raccolta parte solo quando la avvii, in una scheda temporanea senza modificare quella originale. I commenti richiedono un consenso separato. La registrazione riguarda una sola scheda e si ferma quando esci da Studio, chiudi la scheda o raggiungi 60 minuti o 200 controlli. Salva il file prima di chiudere Chrome. Prima di condividerlo, verifica che non contenga dati che non vuoi diffondere.
 
 ### Limiti dei file
 

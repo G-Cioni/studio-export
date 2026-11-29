@@ -6,14 +6,15 @@
 
 ## Get your data out. Decide where it goes next.
 
-Studio Export turns the YouTube Studio views you visit and the Analytics reports you download into files you can use elsewhere. Drop a **JSON** into an AI you trust, or open **CSV** in a spreadsheet. You choose what to collect and where to send it. The extension does not upload it.
+Studio Export turns readable YouTube Studio views and the Analytics reports you download into files you can use elsewhere. Drop a **JSON** into an AI you trust, or open **CSV** in a spreadsheet. You choose what to collect and where to send it. The extension does not upload it.
 
 | If you want to… | Use |
 | --- | --- |
 | Save one report or video page | **Add this view** captures the readable content currently shown. |
 | Gather several views on a single visit | **Record while you browse** captures the readable views you open in that Studio tab. A REC indicator stays visible after the popup closes. |
 | Keep every table in an official Analytics download | **Import full report · ZIP or CSV**. The ZIP stays one report, with a list of its tables and row counts. |
-| Prepare an AI brief about one video | **Analyze one video** checks what you have, flags gaps and prepares a focused JSON. |
+| Prepare an AI brief about one video | **Analyze one video** selects the current Studio video and creates one JSON for clicks, retention and traffic. |
+| Gather analytics without going page by page | **Collect visible analytics** opens the supported views in a disposable background tab. On a channel page, use **Collect channel analytics**. |
 
 ## Quick start
 
@@ -26,11 +27,11 @@ Chrome 114 or newer. English by default; select **Italiano** in the popup to swi
 
 ## Analyze one video
 
-Pick a video and the question you want to answer: clicks, audience retention, or traffic. The extension checks the evidence you collected and tells you what’s missing before you download anything. Import the relevant official reports for numerical data; a Studio snapshot can give context, but it isn’t a substitute for a chart’s underlying data.
+Open a video in Studio and choose **Analyze one video**. The current video is selected automatically. Collect its Overview, Reach, Engagement and Audience views without leaving your tab. The combined brief checks clicks, audience retention and traffic together; it shows what each question still needs. Studio snapshots provide context, not the underlying chart data. Use the guided steps to import the official CSV or ZIP if Studio offers it.
 
 Records carrying a matching video ID can be associated directly. For a file with no video ID, confirm the specific table only if you know it belongs to that video. The export distinguishes that confirmation from an ID match. It never joins data by title alone. Missing dates and incompatible evidence stay visible; a partial brief is marked as partial rather than filled in.
 
-See a [synthetic analysis package](docs/sample-video-analysis.json). The result is a standalone JSON with your question, evidence, sources and instructions for an AI. Studio Export does not send it to an AI or draw conclusions for you.
+See a [synthetic analysis package](docs/sample-video-analysis.json). The result is one JSON with all three questions, shared evidence, sources and instructions for an AI. Studio Export does not send it to an AI or draw conclusions for you.
 
 <details>
   <summary>See the checklist with synthetic data</summary>
@@ -39,7 +40,7 @@ See a [synthetic analysis package](docs/sample-video-analysis.json). The result 
 
 ## What the export can and can’t see
 
-- **Views:** Studio has to render the data before the extension can capture it. A chart label is not a data series. In recording mode, stay on a view long enough for it to load; the export reports skipped or truncated observations. Recording stops if you leave Studio or close the tab. It does not click through pages on your behalf.
+- **Views:** Studio has to render the data before the extension can capture it. A chart label is not a data series. In recording mode, stay on a view long enough for it to load; the export reports skipped or truncated observations. Recording stops if you leave Studio or close the tab. For a bounded automatic pass, collect a video’s four supported analytics views or a channel’s Overview, Content and Audience. Neither is a full account export.
 - **Official reports:** In [Analytics → Advanced mode → Export current view](https://support.google.com/youtube/answer/9717005), select the dates, filters and breakdown you need. YouTube limits that individual export to 500 rows. Studio Export can combine multiple reports; it does not invent rows beyond what YouTube exported.
 - **Formats:** JSON keeps each source, table and value distinct. CSV uses one line per field or cell so mixed reports can share one file. Values that a spreadsheet might interpret as formulas are escaped in CSV. The input value is preserved in JSON.
 
@@ -47,7 +48,7 @@ See a [synthetic analysis package](docs/sample-video-analysis.json). The result 
 
 ## Privacy and local limits
 
-The extension uses Chrome’s temporary access to the selected Studio tab. Comments are off by default. It does not read cookies or call undocumented endpoints, and has no telemetry or upload feature. Review your file before sharing it: a Studio export may contain private metrics or nonpublic titles.
+Manual capture uses Chrome’s temporary access to the selected tab. Automatic collection may ask for optional access to YouTube Studio; it uses this only when you start a collection. It never navigates your original tab or changes anything in Studio. Comments are off by default. It does not read cookies or call undocumented endpoints, and has no telemetry or upload feature. Review your file before sharing it: a Studio export may contain private metrics or nonpublic titles.
 
 A recording is limited to one tab, 60 minutes or 200 observations. Collections hold up to 80 entries and 7 MiB of JSON, subject to Chrome’s session quota. The collection is cleared when Chrome closes. For ZIP imports, see the [format limits](README.it.md#limiti-dei-file). This is an independent project, not affiliated with YouTube or Google.
 
