@@ -1,0 +1,69 @@
+const { chromium }=require(process.env.PLAYWRIGHT_MODULE);
+const { mkdtempSync, readFileSync,writeFileSync,cpSync,rmSync }=require('node:fs');
+const assert=require('node:assert/strict'),path=require('node:path'),os=require('node:os');
+const real=path.resolve(__dirname,'../extension');
+const {parseCsv}=require(path.join(real,'data.js'));
+assert.deepEqual(parseCsv('\ufeffData;CTR;Nota\r\n2026-11-29;2,5%;"due\nrighe"\r\n2026-11-30;—;'),{delimiter:';',header:['Data','CTR','Nota'],rows:[['2026-11-29','2,5%','due\nrighe'],['2026-11-30','—','']]});
+assert.deepEqual(parseCsv('A,B\n"100,tag","ha detto ""ciao"""').rows,[['100,tag','ha detto "ciao"']]);
+assert.throws(()=>parseCsv('"unclosed'));
+assert.throws(()=>parseCsv(''));
+const manifest=JSON.parse(readFileSync(path.join(real,'manifest.json')));
+assert.deepEqual(manifest.permissions,['activeTab','scripting','storage']);
+assert.ok(!manifest.host_permissions && !manifest.background);
+const root=mkdtempSync(path.join(os.tmpdir(),'studio-export-qa-'));
+const testExt=path.join(root,'test-ext');
+cpSync(real,testExt,{recursive:true});
+writeFileSync(path.join(testExt,'manifest.json'),JSON.stringify({...manifest,host_permissions:['https://studio.youtube.com/*']}));
+const controller=path.join(testExt,'popup.js');
+writeFileSync(controller,readFileSync(controller,'utf8').replaceAll('{active:true,currentWindow:true}',"{url:'https://studio.youtube.com/*'}"));
+const studio='https://studio.youtube.com';
+const cid='UCaBcDeFgHiJkLmNoPqRsTuV';
+const fixture=`<!doctype html><html lang=it><title>Analytics del canale</title><body><nav>Account privato</nav><main><h1>Analytics</h1><button aria-pressed=true>Ultimi 28 giorni</button><table aria-label="Rendimento"><thead><tr><th>Video</th><th>Impressioni</th></tr></thead><tbody><tr><td>Far ragionare la sabbia</td><td>1.234</td></tr><tr><td>Cioni Etc.</td><td></td></tr></tbody></table><div hidden>Should not leak</div><div id=account-menu>Another leak</div><p>demo@secret.test</p><input value="private-field"><div id=mock></div><script>document.querySelector('#mock').attachShadow({mode:'open'}).innerHTML='<p>Elemento nel DOM ombra</p>';</script></main></body></html>`;
+async function opened(extension, profile){
+ const c=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,acceptDownloads:true,args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
+ const p=c.pages()[0];
+ await p.goto('chrome://extensions');
+ const id=await p.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
+ assert.ok(/^[a-p]{32}$/.test(id));
+ return {c,p,id,url:`chrome-extension://${id}/popup.html`};
+}
+async function download(p){
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#save').click()]);
+ assert.ok(d.suggestedFilename().endsWith('.json'));
+ return JSON.parse(readFileSync(await d.path(),'utf8'));
+}
+(async()=>{try{
+ const prod=await opened(real,path.join(root,'prod'));
+ try{
+  await prod.p.goto(prod.url); await prod.p.getByText(/Qui puoi comunque/).waitFor();
+  assert.equal(await prod.p.locator('#capture').isDisabled(),true);
+  await prod.p.locator('#csv').setInputFiles({name:'analytics.csv',mimeType:'text/csv',buffer:Buffer.from('Metrica,Valore\nCTR,2.5%\nImpressioni,1234')});
+  await prod.p.getByText('1 CSV aggiunti.').waitFor();
+  await prod.p.reload();await prod.p.getByText(/analytics.csv · 2 righe/).waitFor();
+  const json=await download(prod.p);
+  assert.equal(json.schema,'studio-export/v1');assert.equal(json.entries[0].rows[1][1],'1234');
+ }finally{await prod.c.close();}
+ const test=await opened(testExt,path.join(root,'test'));
+ try{
+  await test.c.route(studio+'/**',r=>r.fulfill({status:200,contentType:'text/html',body:fixture}));
+  const web=await test.c.newPage();await web.goto(studio+'/channel/'+cid+'/analytics?token=do-not-keep');
+  await test.p.goto(test.url);
+  await test.p.locator('#capture').click();
+  await test.p.getByText('Vista aggiunta. Puoi passare a un altro report.').waitFor();
+  let json=await download(test.p);
+  const entry=json.entries[0], encoded=JSON.stringify(entry);
+  assert.equal(entry.url,studio+'/channel/'+cid+'/analytics');
+  assert.equal(entry.channel_id,cid);
+  assert.deepEqual(entry.tables[0].rows,[{kind:'header',values:['Video','Impressioni']},{kind:'data',values:['Far ragionare la sabbia','1.234']},{kind:'data',values:['Cioni Etc.','']}]);
+  for(const secret of ['do-not-keep','Should not leak','Another leak','Account privato','private-field','demo@secret.test']) assert.ok(!encoded.includes(secret),secret);
+  assert.ok(entry.visible_text.includes('Elemento nel DOM ombra'));
+  assert.ok(entry.selected_labels.includes('Ultimi 28 giorni'));
+  await web.goto(studio+'/channel/'+cid+'/comments');
+  await test.p.locator('#capture').click();await test.p.getByText(/La vista include commenti/).waitFor();
+  await test.p.locator('#comments').check();await test.p.locator('#capture').click();await test.p.getByText(/Vista aggiunta/).waitFor();
+  await web.goto(studio+'/channel/'+cid+'/settings');
+  await test.p.locator('#capture').click();await test.p.getByText(/Apri Dashboard/).waitFor();
+  json=await download(test.p);assert.equal(json.entries.length,2);assert.equal(json.entries[1].coverage.comments_enabled,true);
+ }finally{await test.c.close();}
+ console.log('PASS: CSV comma/semicolon, escaping and empty values, exact extension load and JSON download, real Chromium inject/extract on fixture, visible Shadow DOM, comments opt-in, account settings blocked.');
+} finally {rmSync(root,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1)});

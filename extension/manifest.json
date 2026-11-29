@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Studio Export",
+  "version": "0.1.0",
+  "description": "Raccogli schermate e CSV di YouTube Studio in un JSON locale, pronto da analizzare.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_popup": "popup.html", "default_title": "Studio Export" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'" }
+}

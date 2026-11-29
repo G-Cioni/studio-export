@@ -1,0 +1,10 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Export</title><link rel="stylesheet" href="popup.css"><script src="data.js" defer></script><script src="capture.js" defer></script><script src="popup.js" defer></script></head>
+<body><main><header><span>YOUTUBE STUDIO</span><h1>Studio Export</h1><p>Raccogli le viste che ti interessano oppure aggiungi i CSV ufficiali. Scarica tutto in un JSON, senza upload.</p></header>
+<div class="capture"><button id="capture" type="button">Aggiungi questa vista</button><label class="check"><input id="comments" type="checkbox"> Consenti cattura della vista Commenti</label></div>
+<p id="status" role="status" aria-live="polite"></p>
+<label class="file" for="csv">Aggiungi CSV di YouTube Studio <span>+</span></label><input type="file" id="csv" multiple accept=".csv,text/csv">
+<p id="coverage">Per tutte le righe disponibili nel report usa <b>Analytics → Modalità avanzata → Esporta vista corrente → CSV</b>. Le schermate non sostituiscono i report.</p>
+<section aria-labelledby="title-list"><h2 id="title-list">Pacchetto in corso <span id="count"></span></h2><ul id="items"></ul></section>
+<footer><button id="save" type="button" disabled>Scarica JSON</button><button id="clear" type="button" disabled>Svuota</button></footer>
+<small>Solo sul dispositivo. La raccolta si azzera alla chiusura di Chrome: salva il JSON prima.</small>
+</main></body></html>
