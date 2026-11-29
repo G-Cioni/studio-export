@@ -72,6 +72,10 @@ function fixture({multiple=false,dataMissing=false,quota=false,authFail=false,bu
       return object({columnHeaders:headers,rows:[[...dims.map(()=> 'fixture'),...p.get('metrics').split(',').map(()=>2)]]});
     }
     assert.equal(bulk,true,'Reporting API is opt-in');
+    if(u.pathname==='/v1/reportTypes'){
+      if(p.has('pageToken'))return object({reportTypes:[{id:'channel_reach_combined_a1'}]});
+      return object({reportTypes:[{id:'channel_reach_basic_a1'}],nextPageToken:'catalog-next'});
+    }
     if(u.pathname==='/v1/jobs'){
       return object({jobs:[{id:'job1',reportTypeId:'channel_reach_basic_a1'},{id:'ignored-monetary',reportTypeId:'channel_estimated_revenue'}]});
     }
@@ -123,6 +127,9 @@ test('bulk raw Reach CSV stored unchanged; missing jobs, foreign rows and unsafe
   assert.equal(result.status,'partial');
   assert.equal(result.reporting.status,'partial');
   assert.ok(result.reporting.unconfigured_types.includes('channel_reach_combined_a1'));
+  assert.equal(result.reporting.catalog.status,'verified');
+  assert.deepEqual(result.reporting.available_but_not_scheduled,['channel_reach_combined_a1']);
+  assert.ok(result.reporting.catalog.available_types.includes('channel_reach_basic_a1'));
   const [valid,mixed,external,secret]=result.reporting.jobs[0].files;
   assert.equal(valid.status,'retrieved');
   assert.equal(valid.rows,1);

@@ -36,7 +36,7 @@ function verifyEndpoint(u){
   const {origin,pathname}=u;
   if(origin==='https://www.googleapis.com'&&/^\/youtube\/v3\/(?:channels|playlistItems|videos)$/u.test(pathname))return;
   if(origin==='https://youtubeanalytics.googleapis.com'&&pathname==='/v2/reports')return;
-  if(origin==='https://youtubereporting.googleapis.com'&&((pathname==='/v1/jobs'||/^\/v1\/jobs\/[A-Za-z0-9_-]+\/reports$/u.test(pathname))||
+  if(origin==='https://youtubereporting.googleapis.com'&&(((pathname==='/v1/jobs'||pathname==='/v1/reportTypes')||/^\/v1\/jobs\/[A-Za-z0-9_-]+\/reports$/u.test(pathname))||
      /^\/v1\/media\/[A-Za-z0-9_\-/]+$/u.test(pathname)))return;
   fail('unverified_google_endpoint');
 }
@@ -211,9 +211,22 @@ async function runBulk(api,sink,channel,ownedCount,from,to,manifest){
   const after=from+'T00:00:00Z',before=date(exactDate(to)+DAY)+'T00:00:00Z';
   report.requested_report_start_filter={start_inclusive:after,end_exclusive:before};
   try{
+    const available=new Set();
+    try{
+      await pages(api,REPORTING+'reportTypes',{pageSize:50},'reportTypes',items=>{
+        for(const item of items)if(BULK_TYPES.includes(item.id))available.add(item.id);
+      });
+      report.catalog={status:'verified',available_types:BULK_TYPES.filter(x=>available.has(x)),
+        not_listed_types:BULK_TYPES.filter(x=>!available.has(x))};
+    }catch(e){
+      report.catalog={status:'unverified',...issue(e)};
+      if(critical(e))throw e;
+    }
     await pages(api,REPORTING+'jobs',{pageSize:50},'jobs',items=>jobs.push(...items));
     const relevant=jobs.filter(j=>BULK_TYPES.includes(j.reportTypeId)&&ID.test(j.id));
     report.unconfigured_types=BULK_TYPES.filter(type=>!relevant.some(job=>job.reportTypeId===type));
+    if(report.catalog.status==='verified')
+      report.available_but_not_scheduled=report.catalog.available_types.filter(x=>report.unconfigured_types.includes(x));
     if(!relevant.length){report.status='no_existing_supported_jobs';return;}
     for(const [i,job] of relevant.entries()){
       const result={id:job.id,report_type_id:job.reportTypeId,status:'running',files:[]};
