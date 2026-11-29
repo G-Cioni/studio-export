@@ -11,7 +11,7 @@
       auditIntro:'See what you can answer about clicks, retention and traffic for one video. Download all three in one JSON.',
       auditChange:'Choose or change video',auditActiveVideo:'Selected from the active Studio video.',auditOnlyVideo:'Selected because it is the only video identified in your collection.',
       auditOpenAnalytics:'Open this video’s Analytics in Studio',auditCompleteCount:'{0} of 3 sections have the required data',
-      auditVisibleContext:'{0} automatically collected views are available as context only only (not exported Analytics).',
+      auditVisibleContext:'{0} automatically collected views are available as context only (not exported Analytics).',
       auditManualSteps:'How to fill the gaps',auditSummary:'All three questions',auditSave:'Download one JSON',
       auditQuestion:'Question',auditClick:'Clicks · Do impressions turn into clicks?',auditRetention:'Retention · Where do viewers leave?',
       auditClickGuide:'In the video’s Analytics, open Reach. Open Advanced mode for this video, choose the date range, and include Impressions and Impressions click-through rate in the same table. Choose Export current view → CSV, then add the downloaded file here.',
