@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtemp,readdir,readFile,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {writeLocalExport} from './cli.mjs';
 import {exportChannel,inspectBulkCSV,client} from './exporter.mjs';
 
@@ -177,7 +178,7 @@ test('official media hostname is checked before any credentials are sent',async(
   assert.equal(requested,0);
 });
 test('catalog is runnable offline without a token and exposes the official Reach sources',()=>{
-  const json=JSON.parse(execFileSync(process.execPath,[new URL('./cli.mjs',import.meta.url).pathname,'--catalog'],{
+  const json=JSON.parse(execFileSync(process.execPath,[fileURLToPath(new URL('./cli.mjs',import.meta.url)),'--catalog'],{
     encoding:'utf8',env:{...process.env,YOUTUBE_ACCESS_TOKEN:''}
   }));
   assert.ok(json.existing_bulk_types.includes('channel_reach_basic_a1'));
