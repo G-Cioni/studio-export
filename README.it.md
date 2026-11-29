@@ -11,6 +11,12 @@ Porta fuori i dati di YouTube Studio senza dare a un altro strumento accesso al 
 3. Apri [YouTube Studio](https://studio.youtube.com/) e poi Studio Export. La lingua iniziale è l’inglese; puoi scegliere **Italiano** nel popup.
 4. **Aggiungi questa vista** salva la pagina corrente. **Registra mentre navighi** raccoglie le viste leggibili che apri nella scheda scelta: il bollino REC ti ricorda che la registrazione è attiva. Importa anche ZIP e CSV dei report ufficiali, poi scarica un **JSON** o un **CSV**.
 
+## Analizza un video
+
+Scegli un video e una domanda: clic, retention o sorgenti di traffico. Usa le viste come contesto e importa i report ufficiali per i numeri. La checklist distingue cosa hai da cosa manca. Puoi produrre un JSON mirato anche se i dati non bastano, ma i limiti sono segnalati.
+
+Vedi un [pacchetto di esempio](docs/sample-video-analysis.json). Un ID corrispondente collega il dato al video. Se il report non include l’ID, conferma la singola tabella solo se sai a quale video appartiene: il JSON conserva la provenienza. Non abbina per titolo e non invia il file a un’AI.
+
 ## Cosa raccoglie
 
 - Le viste leggono le tabelle e il testo già mostrati da Studio. Visite troppo brevi o dati non caricati possono non entrare nella raccolta; il riepilogo distingue i controlli saltati. Non cambia pagina da sola e non esporta un intero account.

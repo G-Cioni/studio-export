@@ -30,7 +30,7 @@ function setInventory(entries){
   render();
 }
 function meaningDates(d){
-  if(d.kind==='observed_dates')return t('auditObserved',d.first,d.last);
+  if(d.kind==='observed_dates')return d.first===d.last?t('auditOnDate',d.first):t('auditObserved',d.first,d.last);
   if(d.kind==='explicit_range')return t('auditExplicit',d.first,d.last);
   return t(d.kind==='mixed_ranges'?'auditMixedDates':'auditNoDates');
 }
@@ -63,7 +63,7 @@ function render(){
   const items=$('sources');items.replaceChildren();
   if(!sources.length)append(items,'li',t('auditNoSource'));
   for(const src of sources){
-    const node=append(items,'li',src.id+' · '+t('auditSourceLabel',label(src),number(src.rows.length)));
+    const node=append(items,'li',src.id+' · '+t(src.rows.length===1?'auditSourceOne':'auditSourceLabel',label(src),number(src.rows.length)));
     append(node,'span',t(src.attribution==='video_id_column'?'auditIdAssign':'auditUserAssign')+' · '+meaningDates(src.dates),'source-detail');
   }
   if(snapshots.length)append(items,'li',t('auditSnapshot',number(snapshots.length)),'source-detail');
@@ -75,7 +75,7 @@ function render(){
   const list=$('unassigned');list.replaceChildren();
   for(const src of choices){
     const enabled=assigned.has(src.key),name=label(src);
-    const item=append(list,'li','','choice');append(item,'span',t('auditSourceLabel',name,number(src.table.rows.length)));
+    const item=append(list,'li','','choice');append(item,'span',t(src.table.rows.length===1?'auditSourceOne':'auditSourceLabel',name,number(src.table.rows.length)));
     const button=append(item,'button',t(enabled?'auditUnassignAction':'auditAssignAction'));
     button.type='button';button.setAttribute('aria-pressed',String(enabled));
     button.setAttribute('aria-label',t(enabled?'auditUnassignAction':'auditAssignAction')+' · '+name);
