@@ -54,6 +54,14 @@ function render(){
       'source-detail'+(item.source_ids.length?'':' warning'));
   }
   append(check,'li',t(checks.required_metrics_co_present?'auditPaired':'auditUnpaired'),checks.required_metrics_co_present?'':'warning');
+  if(checks.retention_curves){
+    if(!checks.retention_has_two_positions)append(check,'li',t('auditRetentionInsufficient'),'warning');
+    for(const c of checks.retention_curves){
+      const f=v=>c.best.unit==='video_fraction'?number(Math.round(v*10000)/100)+'%':number(v)+' s';
+      append(check,'li',t('auditRetentionInterval',c.id,number(c.best.distinct_positions),f(c.best.from),f(c.best.to)),'source-detail');
+      if(c.duplicate_positions)append(check,'li',t('auditRetentionDuplicates',c.id,number(c.duplicate_positions)),'warning');
+    }
+  }
   append(check,'li',t(temporal[checks.date_coverage]),['distinct','unknown'].includes(checks.date_coverage)?'warning':'');
   if(checks.duplicate_sources.length)append(check,'li',t('auditProblemDuplicates',number(checks.duplicate_sources.length)),'warning');
   if(checks.duplicate_rows.length)append(check,'li',t('auditProblemRows',checks.duplicate_rows.map(x=>x.id).join(', ')),'warning');

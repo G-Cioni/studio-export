@@ -81,6 +81,28 @@ assert.equal(titleOnly.sources.length,0);
 assert.equal(titleOnly.choices.length,0,'multiple video titles cannot be overridden');
 const average=product(inventory([csv('averages.csv',['Video ID','Average view duration','Average percentage viewed'],[[selected,'0:30','60%']])]),selected,'retention');
 assert.equal(average.checks.required_metrics_co_present,false,'averages are not retention curve data');
+const range=['2026-02-01','2026-02-20'];
+function curve(rows,label='Elapsed video time ratio'){
+  return product(inventory([csv('curve.csv',['Video ID','Start date','End date','Audience segment',label,'Audience watch ratio'],
+    rows.map(([segment,x,y,dates=range])=>[selected,...dates,segment,x,y]))]),selected,'retention');
+}
+assert.equal(curve([['All','0.4','80%']]).partial,true);
+const multi=curve([['New','0.2','1.1'],['Returning','0.5','85%']]);
+assert.equal(multi.partial,true);
+assert.equal(multi.checks.retention_curves[0].groups,2);
+assert.equal(curve([['All','0.2','0.8'],['All','0.5','0.75',['2026-03-01','2026-03-31']]]).checks.retention_has_two_positions,false);
+const duplicates=curve([['All','0.4','80%'],['All','40%','70%']]);
+assert.equal(duplicates.checks.retention_curves[0].duplicate_positions,1);
+assert.equal(duplicates.partial,true);
+const valid=curve([['All','0,2','120%'],['All','65%','0.75']]);
+assert.deepEqual(valid.checks.retention_curves[0].best,{unit:'video_fraction',distinct_positions:2,from:.2,to:.65});
+assert.equal(valid.partial,false);
+const invalid=curve([['All','0.4','0.8'],['All','2','0.6'],['All','-5%','-1']]);
+assert.equal(invalid.sources[0].paired_rows,1);
+assert.equal(invalid.partial,true);
+assert.equal(curve([['All','0:20','1.2'],['All','1:00','0.8']],'Video time').checks.retention_curves[0].best.to,60);
+assert.equal(curve([['All','20','1.2'],['All','90','0.8']],'Video progress (%)').partial,false);
+
 const ambiguous=product(inventory([csv('ambiguous.csv',['Video ID','Views','Visualizzazioni','Traffic source'],[[selected,'1','20','Search']])]),selected,'traffic');
 assert.equal(ambiguous.checks.ambiguous_metric_headers[0].metric,'views');
 assert.equal(ambiguous.checks.required_metrics_co_present,false);
@@ -136,6 +158,17 @@ async function run(){
     assert.equal(result.evidence_status,'partial');
     assert.equal(result.analytics_csv_tables[0].attribution,'user_confirmed_single_video');
     assert.deepEqual(result.analytics_csv_tables[0].rows,[['4','Ricerca YouTube']]);
+
+    await page.locator('#question').selectOption('retention');
+    const header='Video ID,Start date,End date,Audience segment,Elapsed video time ratio,Audience watch ratio';
+    await page.locator('#file').setInputFiles([
+      payload('one-point.csv',header+'\n'+selected+',2026-02-01,2026-02-20,All,0.4,120%')
+    ]);
+    await page.getByText('Retention needs two different valid positions in the same report, date range and segment.',{exact:true}).waitFor();
+    await page.getByText(/1 distinct positions, from 40% to 40%/).waitFor();
+    result=await download();
+    assert.equal(result.evidence_status,'partial');
+    assert.equal(result.analytics_csv_tables[0].rows[0].at(-1),'120%');
 
     await popup.getByLabel('Language').selectOption('it');
     await page.getByRole('heading',{name:'Analizza un video'}).waitFor();
