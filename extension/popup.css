@@ -6,3 +6,5 @@
 .masthead{display:flex;align-items:center;justify-content:space-between;gap:8px}.language{display:flex;align-items:center;gap:5px;font-size:11px}.language span{font:inherit;color:#cbd1c5;letter-spacing:normal}.language select{font:inherit;min-height:24px;color:inherit;background:#232a23;border:1px solid #606c5d;border-radius:4px;padding:1px 3px}.language select:focus-visible,summary:focus-visible{outline:2px solid #a9e5ff;outline-offset:2px}
 
 .audit-link{text-decoration:none;margin:8px 0}.audit-link:hover{border-color:#a4a99b}.audit-link:focus-visible{outline:2px solid #a9e5ff;outline-offset:2px}
+
+#channel-batch[hidden]{display:none}

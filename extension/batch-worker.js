@@ -1,0 +1,92 @@
+'use strict';
+/* This script is imported by worker.js. The job has a narrow, disposable
+ * background tab and a hard deadline. User navigation is never overwritten. */
+const batch=globalThis.StudioBatch;
+let runningBatch=null;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function batchStatus(job){await chrome.storage.session.set({[batch.key]:job});}
+async function startBatch(message){
+  if(runningBatch)throw i18n.fault('batchBusy');
+  if(!Number.isInteger(message.tabId)||message.tabId<0)throw i18n.fault('batchWrongTab');
+  const source=await chrome.tabs.get(message.tabId).catch(()=>null);
+  const scope=batch.scope(source?.pendingUrl||source?.url);
+  if(!scope||scope.kind!==message.kind||(scope.kind==='video'&&scope.id!==message.video))throw i18n.fault('batchWrongTab');
+  if(!await chrome.permissions.contains(batch.permission))throw i18n.fault('batchPermission');
+  const steps=batch.plan(scope).map(step=>({...step,status:'waiting'}));
+  const job={kind:scope.kind,entity:scope.id,video:scope.kind==='video'?scope.id:null,steps,id:crypto.randomUUID(),status:'running',started:Date.now(),cancel:false};
+  runningBatch=job;
+  try{await batchStatus(job);}catch(e){runningBatch=null;throw e;}
+  void runBatch(job,source.windowId);
+  return {job};
+}
+async function runBatch(job,windowId){
+  let id,expected,leave=false;
+  const deadline=job.started+25000;
+  async function stillOwn(){
+    if(!id)return;
+    const tab=await chrome.tabs.get(id).catch(()=>null);
+    if(!tab){leave=true;throw Error('tab_closed');}
+    if(tab.active){leave=true;throw Error('user_took_over');}
+    return tab;
+  }
+  async function collect(step,until){
+    while(Date.now()<until&&!job.cancel){
+      const tab=await stillOwn(), url=tab.pendingUrl||tab.url;
+      if(tab.status==='complete'&&!batch.same(url,step.url)){
+        const actual=batch.scope(url);
+        const safe=actual?.kind===job.kind&&actual.id===job.entity&&
+          /^\/(?:channel|video)\/[^/]+\/analytics(?:\/|$)/.test(new URL(url).pathname);
+        return {status:'redirected',safeRedirect:safe?url:null};
+      }
+      if(tab.status==='complete'&&batch.same(url,step.url)){
+        const result=await capture(id,false,true).catch(()=>null);
+        if(result?.url&&batch.same(result.url,step.url)&&!result.fault&&
+          (result.tables.length||result.accessible_visual_labels.length||result.visible_text.length>=3)){
+          await stillOwn();
+          if(job.cancel)break;
+          return {status:result.coverage.truncated?'truncated':'saved',result};
+        }
+      }
+      await sleep(280);
+    }
+    return {status:job.cancel?'cancelled':'unavailable'};
+  }
+  try {
+    for(const step of job.steps){
+      if(job.cancel||Date.now()>=deadline)break;
+      if(id){
+        const tab=await stillOwn();
+        if(!batch.same(tab.pendingUrl||tab.url,expected)){leave=true;throw Error('user_took_over');}
+        await chrome.tabs.update(id,{url:step.url});
+      }else{id=(await chrome.tabs.create({url:step.url,active:false,windowId})).id;}
+      expected=step.url;step.status='loading';await batchStatus(job);
+      const {status,result,safeRedirect}=await collect(step,Math.min(deadline,Date.now()+5300));
+      step.status=status;
+      if(result){
+        try{
+          const saved=await serial(async()=>{
+            if(job.cancel)return false;
+            const state=await read();
+            append(state,{...result,source:'automated_visible_analytics',batch_id:job.id});
+            await write(state);return true;
+          });
+          if(!saved)step.status='cancelled';
+        }catch{step.status='limit';job.cancel=true;}
+      }
+      await batchStatus(job);
+      if(status==='redirected'){
+        if(!safeRedirect){job.reason='redirected';break;}
+        expected=safeRedirect;
+      }
+    }
+  }catch(e){job.reason=e.message==='user_took_over'?'user_took_over':e.message==='tab_closed'?'tab_closed':'unavailable';}
+  finally{
+    if(id&&!leave){
+      const tab=await chrome.tabs.get(id).catch(()=>null);
+      if(tab&&!tab.active&&(batch.same(tab.pendingUrl||tab.url,expected)||job.reason==='redirected'))await chrome.tabs.remove(id).catch(()=>{});
+    }
+    job.status=job.cancel?'cancelled':'done';
+    for(const s of job.steps)if(s.status==='waiting'||s.status==='loading')s.status='not_run';
+    try{await batchStatus(job);}catch{/* Storage no longer available. */}finally{if(runningBatch===job)runningBatch=null;}
+  }
+}

@@ -12,9 +12,9 @@ const channel=studio+'/channel/'+cid, html=(title,body)=>`<!doctype html><html l
 const file=fs.mkdtempSync(path.join(os.tmpdir(),'studio-recording-')),ext=path.join(file,'test-ext');
 const form="=this must stay text";
 const testManifest=JSON.parse(fs.readFileSync(path.join(base,'manifest.json')));
-assert.deepEqual(testManifest.permissions,['activeTab','scripting','storage']);assert.ok(!testManifest.host_permissions&&!testManifest.optional_host_permissions);
+assert.deepEqual(testManifest.permissions,['activeTab','scripting','storage']);assert.ok(!testManifest.host_permissions);assert.deepEqual(testManifest.optional_host_permissions,[studio+'/*']);
 fs.cpSync(base,ext,{recursive:true});
-fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify({...testManifest,host_permissions:[studio+'/*']}));
+fs.writeFileSync(path.join(ext,'manifest.json'),JSON.stringify({...testManifest,optional_host_permissions:[],host_permissions:[studio+'/*']}));
 const popupJS=path.join(ext,'popup.js');
 fs.writeFileSync(popupJS,fs.readFileSync(popupJS,'utf8').replaceAll('{active:true,currentWindow:true}',"{url:'https://studio.youtube.com/*'}"));
 const delay=t=>new Promise(resolve=>setTimeout(resolve,t));

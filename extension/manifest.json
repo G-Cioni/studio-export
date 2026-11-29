@@ -6,6 +6,7 @@
   "description": "Collect the YouTube Studio views you visit and official reports. Export JSON or CSV locally, without uploads.",
   "background": { "service_worker": "worker.js" },
   "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://studio.youtube.com/*"],
   "action": { "default_popup": "popup.html", "default_title": "Studio Export" },
   "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'" }
 }

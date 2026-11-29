@@ -1,0 +1,9 @@
+#batch-actions{margin-block:16px}
+.batch-card{border:1px solid var(--line,#d6e1e2);border-radius:12px;padding:14px 16px}
+.batch-card h2{font-size:1.05rem;margin:0 0 .4em}
+.batch-card p{margin:.35em 0 .8em}
+.batch-card .batch-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.batch-card .batch-status{font-size:.92rem;margin:.65em 0 0}
+.batch-card .batch-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:.45em;padding:0;margin:.75em 0 0;list-style:none}
+.batch-card .batch-steps li{padding:.42em .55em;border:1px solid var(--line,#d6e1e2);border-radius:8px;font-size:.85rem}
+.batch-card .batch-steps span{display:block;font-weight:650}

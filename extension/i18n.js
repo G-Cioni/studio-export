@@ -4,6 +4,7 @@
   const normalize=language=>language==='it'?'it':'en';
   const messages={
     en:{
+      batchChannel:'Collect channel analytics',batchBusy:'Collection already running.',batchWrongTab:'Open the matching Studio video or channel.',batchPermission:'YouTube Studio permission is needed.',
       auditOpen:'Analyze one video',auditTitle:'Analyze one video',auditBack:'Back to collection',
       auditIntro:'Choose a question and the exact video. Studio Export checks your evidence and creates a focused JSON for an AI of your choice.',
       auditQuestion:'Question',auditClick:'Clicks · Do impressions turn into clicks?',auditRetention:'Retention · Where do viewers leave?',
@@ -96,6 +97,7 @@
       zipNoCsv:'No CSV found in the ZIP. If it contains other ZIPs, open them and import each report separately.'
     },
     it:{
+      batchChannel:'Raccogli gli Analytics del canale',batchBusy:'Raccolta già in corso.',batchWrongTab:'Apri il video o il canale giusto in Studio.',batchPermission:'Serve il permesso per YouTube Studio.',
       auditOpen:'Analizza un video',auditTitle:'Analizza un video',auditBack:'Torna al pacchetto',
       auditIntro:'Scegli una domanda e il video esatto. Studio Export controlla i dati e prepara un JSON mirato per l’AI che preferisci.',
       auditQuestion:'Domanda',auditClick:'Clic · Le impressioni portano clic?',auditRetention:'Fidelizzazione · Dove si interrompe la visione?',

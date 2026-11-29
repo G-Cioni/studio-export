@@ -1,5 +1,5 @@
 'use strict';
-importScripts('i18n.js','data.js','capture.js','observer.js');
+importScripts('i18n.js','data.js','capture.js','observer.js','batch.js','batch-worker.js');
 
 const data=globalThis.StudioExport,i18n=globalThis.StudioI18n;
 const STUDIO='https://studio.youtube.com';
@@ -95,7 +95,15 @@ async function processRecorder(message,sender,state){
 async function dispatch(message,sender){
   const state=await read();
   const popup=sender.url===chrome.runtime.getURL('popup.html');
-  const auditImport=sender.url===chrome.runtime.getURL('audit.html')&&message.op==='append';
+  const from= new URL(sender.url||'about:blank');
+  const extPath=path=>sender.id===chrome.runtime.id&&from.protocol==='chrome-extension:'&&from.host===chrome.runtime.id&&from.pathname===path;
+  const audit=extPath('/audit.html'), batchPage=extPath('/batch.html');
+  if((audit||batchPage)&&message.op==='batch-start')return startBatch(message);
+  if((audit||batchPage)&&message.op==='batch-stop'){
+    if(runningBatch?.id===message.id)runningBatch.cancel=true;
+    return {ok:true};
+  }
+  const auditImport=audit&&message.op==='append';
   if(!popup&&!auditImport)return processRecorder(message,sender,state);
   switch(message.op){
     case 'start':{
@@ -112,6 +120,17 @@ async function dispatch(message,sender){
       break;
     }
     case 'stop':await deactivate(state,'manual');break;
+    case 'batch-current':{
+      const tab=await chrome.tabs.get(message.tabId).catch(()=>null);
+      const scope=batch.scope(tab?.pendingUrl||tab?.url);
+      if(!scope||scope.kind!=='video')break;
+      let result;
+      try{result=await capture(tab.id,false,true);}catch{break;}
+      if(result&&!result.fault&&result.video_id===scope.id&&!state.entries.some(e=>e.url===result.url&&e.source==='audit_current_view')){
+        append(state,{...result,source:'audit_current_view'});await write(state);
+      }
+      break;
+    }
     case 'manual':{
       const tab=await chrome.tabs.get(message.tabId);
       if(!isStudio(tab.url))throw i18n.fault('notStudio');
@@ -125,6 +144,7 @@ async function dispatch(message,sender){
       state.entries=state.entries.filter((x,i)=>message.id?x.id!==message.id:i!==message.index);
       await write(state);break;
     case 'clear':
+      if(runningBatch)runningBatch.cancel=true;
       await deactivate(state,'cleared');
       state.entries=[];state.recording=null;await write(state);break;
     default:throw i18n.fault('operationError');
