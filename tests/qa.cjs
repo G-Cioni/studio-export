@@ -43,7 +43,7 @@ async function download(p){
   assert.equal(await prod.p.locator('#capture').isDisabled(),true);
   await prod.p.locator('#csv').setInputFiles({name:'analytics.csv',mimeType:'text/csv',buffer:Buffer.from('Metrica,Valore\nCTR,2.5%\nImpressioni,1234')});
   await prod.p.getByText('1 CSV added.').waitFor();
-  await prod.p.reload();await prod.p.locator('#collection summary').click();await prod.p.getByText(/analytics.csv · 2 rows/).waitFor();
+  await prod.p.reload();await prod.p.locator('#collection > summary').click();await prod.p.getByText(/analytics.csv · 2 rows/).waitFor();
   const json=await download(prod.p);
   assert.equal(json.schema,'studio-export/v1');assert.equal(json.entries[0].rows[1][1],'1234');
   assert.equal(await prod.p.locator('html').getAttribute('lang'),'en');
