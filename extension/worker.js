@@ -94,7 +94,9 @@ async function processRecorder(message,sender,state){
 }
 async function dispatch(message,sender){
   const state=await read();
-  if(sender.url!==chrome.runtime.getURL('popup.html'))return processRecorder(message,sender,state);
+  const popup=sender.url===chrome.runtime.getURL('popup.html');
+  const auditImport=sender.url===chrome.runtime.getURL('audit.html')&&message.op==='append';
+  if(!popup&&!auditImport)return processRecorder(message,sender,state);
   switch(message.op){
     case 'start':{
       if(state.recording?.active)throw i18n.fault('alreadyRecording');
