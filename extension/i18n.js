@@ -4,8 +4,9 @@
   const normalize=language=>language==='it'?'it':'en';
   const messages={
     en:{
-      auditOpenStudio:'Open the relevant tab in Studio',batchChannel:'Collect channel analytics',batchBusy:'Collection already running.',batchWrongTab:'Open the matching Studio video or channel.',batchPermission:'YouTube Studio permission is needed.',
-      auditOpen:'Analyze one video',auditTitle:'Analyze one video',auditBack:'Back to collection',
+      manualTools:"Manual tools",manualFile:"Add a CSV or ZIP from Studio",manualFileHelp:"Optional. Add a report you downloaded from Analytics when a metric is missing from the visible page.",localOnly:"Local only. Nothing is uploaded.",videoQuickHint:"Clicks, retention and traffic in one report.",channelQuickHint:"Saves Overview, Content and Audience, not all videos or chart values.",openVideoHint:"In Studio, open a video to analyze it or go to your channel’s Analytics.",openStudioHint:"Open a video or a channel in YouTube Studio first.",auditExtra:"Add missing metrics (optional)",auditExtraHint:"Use only to add official CSV or ZIP files when the visible views don’t include the metrics you need.",auditOpenFirst:"Open the video in YouTube Studio, then click Analyze this video in Studio Export.",
+      auditOpenStudio:'Open the relevant tab in Studio',batchChannel:'Export channel overview',batchBusy:'Collection already running.',batchWrongTab:'Open the matching Studio video or channel.',batchPermission:'YouTube Studio permission is needed.',
+      auditOpen:'Analyze this video',auditTitle:'Analyze this video',auditBack:'Back to collection',
       auditIntro:'See what you can answer about clicks, retention and traffic for one video. Download all three in one JSON.',
       auditChange:'Choose or change video',auditActiveVideo:'Selected from the active Studio video.',auditOnlyVideo:'Selected because it is the only video identified in your collection.',
       auditOpenAnalytics:'Open this video’s Analytics in Studio',auditCompleteCount:'{0} of 3 sections have the required data',
@@ -101,8 +102,9 @@
       zipNoCsv:'No CSV found in the ZIP. If it contains other ZIPs, open them and import each report separately.'
     },
     it:{
-      auditOpenStudio:'Apri la scheda giusta in Studio',batchChannel:'Raccogli gli Analytics del canale',batchBusy:'Raccolta già in corso.',batchWrongTab:'Apri il video o il canale giusto in Studio.',batchPermission:'Serve il permesso per YouTube Studio.',
-      auditOpen:'Analizza un video',auditTitle:'Analizza un video',auditBack:'Torna al pacchetto',
+      manualTools:"Strumenti manuali",manualFile:"Aggiungi un CSV o ZIP da Studio",manualFileHelp:"Facoltativo. Aggiungi un report scaricato da Analytics quando un dato non è presente nella vista.",localOnly:"Solo su questo dispositivo. Nessun upload.",videoQuickHint:"Clic, fidelizzazione e traffico in un unico report.",channelQuickHint:"Salva Panoramica, Contenuti e Pubblico, non tutti i video né i valori dei grafici.",openVideoHint:"Apri un video in Studio per analizzarlo oppure vai agli Analytics del canale.",openStudioHint:"Apri prima un video o un canale in YouTube Studio.",auditExtra:"Aggiungi i dati mancanti (facoltativo)",auditExtraHint:"Usalo solo per aggiungere CSV o ZIP ufficiali quando nelle viste mancano i numeri che ti servono.",auditOpenFirst:"Apri il video in YouTube Studio e poi clicca Analizza questo video in Studio Export.",
+      auditOpenStudio:'Apri la scheda giusta in Studio',batchChannel:'Esporta riepilogo del canale',batchBusy:'Raccolta già in corso.',batchWrongTab:'Apri il video o il canale giusto in Studio.',batchPermission:'Serve il permesso per YouTube Studio.',
+      auditOpen:'Analizza questo video',auditTitle:'Analizza questo video',auditBack:'Torna al pacchetto',
       auditIntro:'Scopri a quali domande puoi rispondere su clic, fidelizzazione e traffico di un video. Scarica tutto in un solo JSON.',
       auditChange:'Scegli o cambia video',auditActiveVideo:'Selezionato dal video attivo in Studio.',auditOnlyVideo:'Selezionato perché è l’unico video identificato nel pacchetto.',
       auditOpenAnalytics:'Apri Analytics di questo video in Studio',auditCompleteCount:'{0} sezioni su 3 hanno i dati richiesti',

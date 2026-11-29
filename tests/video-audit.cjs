@@ -144,9 +144,17 @@ async function run(){
     const popup=c.pages()[0];await popup.goto('chrome://extensions');
     const id=await popup.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
     const origin='chrome-extension://'+id;
-    await popup.goto(origin+'/popup.html');await popup.getByRole('link',{name:'Analyze one video'}).waitFor();
-    const [page]=await Promise.all([c.waitForEvent('page'),popup.getByRole('link',{name:'Analyze one video'}).click()]);
-    await page.getByRole('heading',{name:'Analyze one video'}).waitFor();
+    await popup.goto(origin+'/popup.html');
+    assert.equal(await popup.getByRole('link',{name:'Analyze this video'}).count(),0,'not offered outside active Studio video');
+    assert.equal(await popup.locator('#tools').getAttribute('open'),null,'secondary tools closed by default');
+    const page=await c.newPage();
+    await page.goto(origin+'/audit.html');
+    await page.getByText(/Open the video in YouTube Studio/).first().waitFor();
+    assert.equal(await page.locator('form').count(),0,'no manual ID flow');
+    await page.goto(origin+'/audit.html?video='+selected+'&tab=12');
+    await page.getByRole('heading',{name:'Analyze this video'}).waitFor();
+    await page.locator('#extra-evidence summary').click();
+    await page.locator('#evidence-sources summary').click();
     assert.equal(await page.locator('#save').isDisabled(),true);
     const payload=(name,body)=>({name,mimeType:'text/csv',buffer:Buffer.from(body)});
     await page.locator('#file').setInputFiles([
@@ -154,8 +162,6 @@ async function run(){
       payload('without-id.csv','Views,Traffic source\n4,Ricerca YouTube')
     ]);
     await page.getByText('2 files added.',{exact:true}).waitFor();
-    await page.locator('#video').fill('https://youtu.be/'+selected);
-    await page.getByRole('button',{name:'Use video'}).click();
     await page.getByText('Required inputs present',{exact:true}).waitFor();
     if(process.env.AUDIT_SCREENSHOT){
       await page.setViewportSize({width:1160,height:880});
@@ -206,7 +212,8 @@ async function run(){
     await autoPage.goto(origin+'/audit.html?video='+selected+'&tab=12');
     await autoPage.getByText('Selected from the active Studio video.').waitFor();
     assert.equal(await autoPage.locator('body').getAttribute('data-video-id'),selected);
-    assert.equal(await autoPage.locator('#scope').getAttribute('open'),null);
+    assert.equal(await autoPage.locator('#scope').count(),0);
+    await autoPage.locator('#evidence-sources summary').click();
     await autoPage.evaluate(async snapshot=>{
       const key='studio-export-v1',data=(await chrome.storage.session.get(key))[key];
       await chrome.storage.session.set({[key]:[...data,snapshot]});
@@ -215,13 +222,12 @@ async function run(){
     assert.equal(await autoPage.locator('#studio-link').getAttribute('href'),url(selected));
 
     await popup.getByLabel('Language').selectOption('it');
-    await page.getByRole('heading',{name:'Analizza un video'}).waitFor();
+    await page.getByRole('heading',{name:'Analizza questo video'}).waitFor();
     await page.locator('#quality').getByText('Dati parziali',{exact:true}).waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'),'it');
-    await page.getByText('Scegli o cambia video',{exact:true}).click();
-    await page.locator('#video').fill(other);
-    await page.getByRole('button',{name:'Usa questo video'}).click();
-    assert.equal(await page.getByRole('button',{name:'Assegna · without-id.csv',exact:true}).count(),1,'assignment does not follow a different video');
+    await page.goto(origin+'/audit.html?video='+other+'&tab=12');
+    await page.getByRole('button',{name:'Assegna · without-id.csv',exact:true}).waitFor();
+    assert.equal(await page.locator('form').count(),0);
     console.log('PASS Chromium focus flow: all three questions, launch selection, live capture context, English and Italian, one scoped download, explicit confirmation and reset.');
   }finally{try{if(c)await c.close();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 }
@@ -230,7 +236,7 @@ async function testPopupScope(){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-video-invocation-')),ext=path.join(dir,'ext');
   fs.cpSync(path.resolve(__dirname,'../extension'),ext,{recursive:true});
   const manifestPath=path.join(ext,'manifest.json'),fixture=JSON.parse(fs.readFileSync(manifestPath,'utf8'));
-  fixture.host_permissions=['https://studio.youtube.com/*'];
+  fixture.host_permissions=['https://studio.youtube.com/*'];fixture.optional_host_permissions=[];
   fs.writeFileSync(manifestPath,JSON.stringify(fixture));
   const script=path.join(ext,'popup.js'),popupSrc=fs.readFileSync(script,'utf8');
   fs.writeFileSync(script,popupSrc.replace("{active:true,currentWindow:true}","{url:'https://studio.youtube.com/*'}"));
@@ -241,7 +247,7 @@ async function testPopupScope(){
     const extId=await popup.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
     const studio=await c.newPage();await studio.goto(url(selected)+'?private-param=do-not-pass');
     await popup.goto('chrome-extension://'+extId+'/popup.html');
-    const link=popup.getByRole('link',{name:'Analyze one video'});
+    const link=popup.getByRole('link',{name:'Analyze this video'});
     await popup.waitForFunction(()=>document.querySelector('.audit-link')?.href.includes('video='));
     const href=new URL(await link.getAttribute('href'),'chrome-extension://'+extId+'/');
     assert.equal(href.searchParams.get('video'),selected);

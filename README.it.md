@@ -13,7 +13,7 @@ Porta fuori i dati di YouTube Studio senza dare a un altro strumento accesso al 
 
 ## Analizza un video
 
-Apri il video in Studio e scegli **Analizza un video**: non devi copiare l’ID. La raccolta automatica visita Panoramica, Copertura, Coinvolgimento e Pubblico in una scheda temporanea. Ottieni un unico JSON per clic, fidelizzazione e traffico. Ogni domanda indica cosa è disponibile e quali passaggi fare se mancano ancora i report ufficiali. Le viste salvate danno contesto, non i dati sottostanti ai grafici.
+Apri il video in Studio e scegli **Analizza questo video**: non devi copiare l’ID. La raccolta automatica visita Panoramica, Copertura, Coinvolgimento e Pubblico in una scheda temporanea. Ottieni un unico JSON per clic, fidelizzazione e traffico. Ogni domanda indica cosa è disponibile e quali passaggi fare se mancano ancora i report ufficiali. Le viste salvate danno contesto, non i dati sottostanti ai grafici.
 
 Vedi un [pacchetto di esempio](docs/sample-video-analysis.json). Un ID corrispondente collega il dato al video. Se il report non include l’ID, conferma la singola tabella solo se sai a quale video appartiene: il JSON conserva la provenienza. Non abbina per titolo e non invia il file a un’AI.
 

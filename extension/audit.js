@@ -23,16 +23,9 @@ function updateLanguage(){
 const label=src=>[src.filename,src.path].filter(Boolean).join(' / ');
 function setInventory(entries){
   inventory=audit.inventory(entries);
-  if(!videoId&&!$('video').value.trim()&&inventory.candidates.size===1){
-    selectVideo(inventory.candidates.keys().next().value,'auditOnlyVideo');
-  }
   // Each assignment is local to the current page and never follows a removed file.
   const validKeys=new Set(inventory.tables.map(src=>src.key));
   assigned=new Set([...assigned].filter(key=>validKeys.has(key)));
-  const list=$('videos');list.replaceChildren();
-  for(const id of [...inventory.candidates.keys()].slice(0,150)){
-    const option=document.createElement('option');option.value=id;list.append(option);
-  }
   render();
 }
 function meaningDates(d){
@@ -46,9 +39,8 @@ const sections={click:['auditClick','auditClickGuide'],retention:['auditRetentio
 
 function selectVideo(id,source=null){
   if(videoId!==id)assigned.clear();
-  $('video').value=videoId=id;
+  videoId=id;
   scopeSource=source;
-  $('scope').open=false;
   document.body.dataset.videoId=id;
   $('studio-link').href='https://studio.youtube.com/video/'+id+'/analytics/tab-overview';
 }
@@ -91,7 +83,6 @@ function renderQuestion(parent,key,result,open){
   }
 }
 function render(){
-  $('video-count').textContent=inventory.candidates.size?t('auditCandidates',number(inventory.candidates.size)):'';
   $('empty').hidden=!!videoId;$('result').hidden=!videoId;
   if(!videoId)return;
   current=audit.combined(inventory,videoId,assigned);
@@ -99,6 +90,7 @@ function render(){
   $('selected').textContent=t('auditVideoId',videoId);
   $('scope-note').hidden=!scopeSource;
   $('scope-note').textContent=scopeSource?t(scopeSource):'';
+  $('extra-evidence').hidden=!partial&&!loading&&!$('extra-evidence').open;
   $('quality').textContent=t(partial?'auditPartial':'auditReady');
   $('quality').classList.toggle('partial',partial);
   $('completion').textContent=t('auditCompleteCount',number(Object.values(questions).filter(q=>!q.partial).length));
@@ -137,15 +129,8 @@ function render(){
   }
   $('save').disabled=!sources.length&&!snapshots.length;
 }
-$('scope-form').addEventListener('submit',event=>{
-  event.preventDefault();
-  const id=audit.parseVideo($('video').value);
-  if(!id){status({key:'auditInvalidVideo'});$('video').focus();return;}
-  selectVideo(id,id===launchVideo?'auditActiveVideo':null);
-  status();render();
-});
 $('file').addEventListener('change',async()=>{
-  if(loading)return;
+  if(loading||!videoId)return;
   const files=[...$('file').files];$('file').value='';$('file').disabled=true;loading=true;
   let count=0;const errors=[];
   try{

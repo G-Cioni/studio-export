@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), data=globalThis.StudioExport, i18n=globalThis.StudioI18n;
 const ui={capture:$('capture'),comments:$('comments'),csv:$('csv'),save:$('save'),clear:$('clear'),
   status:$('status'),items:$('items'),count:$('count'),record:$('record'),recState:$('recording-state'),saveCsv:$('save-csv'),language:$('language')};
-let entries=[],recording=null,busy=false,studio=false,activeId=null,language='en',status=[];
+let entries=[],recording=null,busy=false,studio=false,activeId=null,scopeKind=null,language='en',status=[];
 const t=(key,...args)=>i18n.format(language,key,...args);
 const count=(key,n)=>i18n.plural(language,key,n);
 const number=n=>i18n.number(language,n);
@@ -33,6 +33,11 @@ function apply(state){
 const studioOrigin=url=>{try{return new URL(url).origin==='https://studio.youtube.com';}catch{return false;}};
 function redraw() {
   const active=recording?.active;
+  $('scope-hint').textContent=t(scopeKind==='video'?'videoQuickHint':scopeKind==='channel'?'channelQuickHint':studio?'openVideoHint':'openStudioHint');
+  $('collection').hidden=!entries.length;
+  $('export-actions').hidden=!entries.length;
+  if(active&&$('tools').dataset.active!=='1')$('tools').open=true;
+  $('tools').dataset.active=active?'1':'0';
   ui.capture.disabled=busy||!studio||!!active;
   ui.comments.disabled=busy||!studio||!!active;
   if(active)ui.comments.checked=recording.comments;
@@ -149,9 +154,10 @@ operation(async()=>{
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   activeId=tab?.id;studio=studioOrigin(tab?.url);
   const channelBatch=$('channel-batch'),scope=StudioBatch.scope(tab?.url);
-  if(scope?.kind==='channel'){channelBatch.href='batch.html?tab='+tab.id+'&autostart=1';channelBatch.hidden=false;}
+  scopeKind=scope?.kind||null;
+  if(scopeKind==='channel'){channelBatch.href='batch.html?tab='+tab.id+'&autostart=1';channelBatch.hidden=false;}
   updateAuditLink(tab);
-  if(!studio)setHint(msg('outsideStudio'));
+  redraw();
 });
 
 // The existing link preserves ordinary click/open-in-new-tab semantics; only
@@ -163,6 +169,7 @@ function updateAuditLink(tab){
   const videoId=new URL(tab.url).pathname.match(/^\/video\/([A-Za-z0-9_-]{11})(?:\/|$)/)?.[1];
   if(!videoId)return;
   auditTab={id:tab.id,videoId};
+  auditLink.hidden=false;
   auditLink.href='audit.html?'+new URLSearchParams({video:videoId,tab:String(tab.id),autostart:'1'});
 }
 auditLink.addEventListener('click',()=>{

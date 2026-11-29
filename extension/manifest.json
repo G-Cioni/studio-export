@@ -1,12 +1,36 @@
 {
   "manifest_version": 3,
   "name": "Studio Export",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "minimum_chrome_version": "114",
   "description": "Collect the YouTube Studio views you visit and official reports. Export JSON or CSV locally, without uploads.",
-  "background": { "service_worker": "worker.js" },
-  "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["https://studio.youtube.com/*"],
-  "action": { "default_popup": "popup.html", "default_title": "Studio Export" },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'" }
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://studio.youtube.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Studio Export",
+    "default_icon": {
+      "16": "icons/mark-16.png",
+      "24": "icons/mark-24.png",
+      "32": "icons/mark-32.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+  },
+  "icons": {
+    "16": "icons/mark-16.png",
+    "32": "icons/mark-32.png",
+    "48": "icons/mark-48.png",
+    "128": "icons/mark-128.png"
+  }
 }

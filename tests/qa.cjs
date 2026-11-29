@@ -39,11 +39,11 @@ async function download(p){
 (async()=>{try{
  const prod=await opened(real,path.join(root,'prod'));
  try{
-  await prod.p.goto(prod.url); await prod.p.getByText(/You can still import/).waitFor();
+  await prod.p.goto(prod.url); await prod.p.getByText(/Open a video or a channel in YouTube Studio first/).waitFor();
   assert.equal(await prod.p.locator('#capture').isDisabled(),true);
   await prod.p.locator('#csv').setInputFiles({name:'analytics.csv',mimeType:'text/csv',buffer:Buffer.from('Metrica,Valore\nCTR,2.5%\nImpressioni,1234')});
   await prod.p.getByText('1 CSV added.').waitFor();
-  await prod.p.reload();await prod.p.getByText(/analytics.csv · 2 rows/).waitFor();
+  await prod.p.reload();await prod.p.locator('#collection summary').click();await prod.p.getByText(/analytics.csv · 2 rows/).waitFor();
   const json=await download(prod.p);
   assert.equal(json.schema,'studio-export/v1');assert.equal(json.entries[0].rows[1][1],'1234');
   assert.equal(await prod.p.locator('html').getAttribute('lang'),'en');
@@ -62,6 +62,7 @@ async function download(p){
   await test.c.route(studio+'/**',r=>r.fulfill({status:200,contentType:'text/html',body:fixture}));
   const web=await test.c.newPage();await web.goto(studio+'/channel/'+cid+'/analytics?token=do-not-keep');
   await test.p.goto(test.url);
+  await test.p.locator('#tools summary').click();
   await test.p.locator('#capture').click();
   await test.p.getByText('View added. You can switch to another report.').waitFor();
   if (process.env.EXTENSION_SCREENSHOT) {

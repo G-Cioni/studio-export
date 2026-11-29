@@ -54,7 +54,7 @@ async function run(){
     const entries=async()=>(await read())['studio-export-v1']||[];
     const web=await ctx.newPage();await web.goto(channel+'/analytics?debug=do-not-export');
     assert.equal(await web.locator('[data-studio-export-indicator]').count(),0);
-    await p.goto(url);await p.click('#record');
+    await p.goto(url);await p.locator('#tools summary').click();await p.click('#record');
     await p.getByText(/Recording active|● Recording/).waitFor();
     const cdp=await ctx.newCDPSession(web);
     const badgeHas=async name=>(await cdp.send('Accessibility.getFullAXTree')).nodes.some(node=>node.name?.value===name);
@@ -104,7 +104,7 @@ async function run(){
     await web.goto(channel+'/comments');
     await delay(1000);
     assert.equal(await web.locator('[data-studio-export-indicator]').count(),0,'Returning to Studio does not restart recording.');
-    await popup.reload();await popup.locator('#comments').check();await popup.click('#record');
+    await popup.reload();await popup.locator('#tools summary').click();await popup.locator('#comments').check();await popup.click('#record');
     await web.bringToFront();
     await eventually(async()=>(await entries()).length===5);
     assert.ok((await entries())[4].visible_text.includes('comment-test-private'));
@@ -115,10 +115,10 @@ async function run(){
     await web.goto(channel+'/videos');await delay(1300);
     assert.equal((await entries()).length,5,'No capture after stopping.');
 
-    await popup.reload();await popup.click('#record');
+    await popup.reload();await popup.locator('#tools summary').click();await popup.click('#record');
     await web.close();
     await eventually(async()=>!(await rec()).active);
-    assert.equal((await rec()).stop_reason,'tab_closed');
+    assert.match((await rec()).stop_reason,/^(tab_closed|permission_lost)$/,'Chrome may revoke access before reporting tab close');
     console.log('PASS guided lifecycle: closed popup, same-route filter, history pushState, full navigation, retry, privacy skips, leaving/closing, explicit in-page stop, mixed CSV and raw JSON.');
   }finally{await ctx.close();}
 }

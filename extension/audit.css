@@ -3,3 +3,5 @@
 @media(max-width:47rem){.grid{grid-template-columns:1fr;gap:0}.row{flex-wrap:wrap}.choice{align-items:flex-start}.resulthead{flex-wrap:wrap}}
 
 .scope summary{cursor:pointer;font-weight:700}.questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:.75rem;margin:.85rem 0}.question-title{margin:0 0 .45rem}.question-step{border-top:1px solid var(--border);margin-top:.8rem;padding-top:.55rem}.question-step summary{cursor:pointer;font-size:.9rem;font-weight:700}#completion{font-weight:650}.questions .pill{display:inline-block}@media(max-width:56rem){.questions{grid-template-columns:1fr;gap:0}}
+
+summary{cursor:pointer}.import .file{margin:.55rem 0 0}header h1 img{vertical-align:-.08em;margin-right:.35rem}

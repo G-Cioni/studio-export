@@ -13,7 +13,7 @@ Studio Export turns readable YouTube Studio views and the Analytics reports you 
 | Save one report or video page | **Add this view** captures the readable content currently shown. |
 | Gather several views on a single visit | **Record while you browse** captures the readable views you open in that Studio tab. A REC indicator stays visible after the popup closes. |
 | Keep every table in an official Analytics download | **Import full report · ZIP or CSV**. The ZIP stays one report, with a list of its tables and row counts. |
-| Prepare an AI brief about one video | **Analyze one video** selects the current Studio video and creates one JSON for clicks, retention and traffic. |
+| Prepare an AI brief about one video | **Analyze this video** selects the current Studio video and creates one JSON for clicks, retention and traffic. |
 | Gather analytics without going page by page | **Collect visible analytics** opens the supported views in a disposable background tab. On a channel page, use **Collect channel analytics**. |
 
 ## Quick start
@@ -27,7 +27,7 @@ Chrome 114 or newer. English by default; select **Italiano** in the popup to swi
 
 ## Analyze one video
 
-Open a video in Studio and choose **Analyze one video**. The current video is selected automatically. Collect its Overview, Reach, Engagement and Audience views without leaving your tab. The combined brief checks clicks, audience retention and traffic together; it shows what each question still needs. Studio snapshots provide context, not the underlying chart data. Use the guided steps to import the official CSV or ZIP if Studio offers it.
+Open a video in Studio and choose **Analyze this video**. The current video is selected automatically. Collect its Overview, Reach, Engagement and Audience views without leaving your tab. The combined brief checks clicks, audience retention and traffic together; it shows what each question still needs. Studio snapshots provide context, not the underlying chart data. Use the guided steps to import the official CSV or ZIP if Studio offers it.
 
 Records carrying a matching video ID can be associated directly. For a file with no video ID, confirm the specific table only if you know it belongs to that video. The export distinguishes that confirmation from an ID match. It never joins data by title alone. Missing dates and incompatible evidence stay visible; a partial brief is marked as partial rather than filled in.
 

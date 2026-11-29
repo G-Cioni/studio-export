@@ -73,9 +73,10 @@ async function browser(){
    context=await chromium.launchPersistentContext(dir,{channel:'chromium',headless:true,acceptDownloads:true,args:['--disable-extensions-except='+ext,'--load-extension='+ext]});
    const p=context.pages()[0];await p.goto('chrome://extensions');
    const id=await p.locator('extensions-item').filter({hasText:'Studio Export'}).getAttribute('id');
-   await p.goto('chrome-extension://'+id+'/popup.html');await p.getByText(/You can still import/).waitFor();
+   await p.goto('chrome-extension://'+id+'/popup.html');await p.getByText(/Open a video or a channel in YouTube Studio first/).waitFor();
    const attach=(name,buffer)=>p.locator('#csv').setInputFiles({name,mimeType:'application/zip',buffer});
    await attach('report.zip',valid); await p.getByText(/1 full ZIP report imported/).waitFor();
+   await p.locator('#collection summary').click();
    await p.getByText(/report.zip · 4 CSV tables · 616 rows/).click();
    await p.getByText('report/Table data.csv · 612 rows',{exact:true}).waitFor();
    await p.getByText('extra.txt · Not imported (not CSV)',{exact:true}).waitFor();
@@ -83,11 +84,11 @@ async function browser(){
    await p.getByLabel('Language').selectOption('it');
    await p.getByText(/broken.csv.*interrotto/).waitFor();
    assert.equal(await p.locator('#count').innerText(),'1');
-   await p.reload(); await p.getByText(/report.zip · 4 tabelle/).waitFor();
+   await p.reload(); await p.locator('#collection summary').click(); await p.getByText(/report.zip · 4 tabelle/).waitFor();
    const [download]=await Promise.all([p.waitForEvent('download'),p.click('#save')]);
    const parsed=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
    assert.equal(parsed.entries.length,1); assert.equal(parsed.entries[0].tables[2].rows[0][0],attack);
-   assert.equal(await p.locator('img').count(),0);assert.equal(parsed.entries[0].coverage.row_count,616);
+   assert.equal(await p.locator('#items img').count(),0);assert.equal(parsed.entries[0].coverage.row_count,616);
    console.log('PASS unmodified Chrome extension: import → inspect → reject malformed archive atomically → reload → download JSON.');
  } finally {try{if(context)await context.close();}finally{fs.rmSync(dir,{recursive:true,force:true});}}
 }
