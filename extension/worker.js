@@ -123,7 +123,7 @@ async function dispatch(message,sender){
     case 'batch-current':{
       const tab=await chrome.tabs.get(message.tabId).catch(()=>null);
       const scope=batch.scope(tab?.pendingUrl||tab?.url);
-      if(!scope||scope.kind!=='video')break;
+      if(!scope||scope.kind!=='video'||scope.id!==message.videoId)break;
       let result;
       try{result=await capture(tab.id,false,true);}catch{break;}
       if(result&&!result.fault&&result.video_id===scope.id&&!state.entries.some(e=>e.url===result.url&&e.source==='audit_current_view')){
