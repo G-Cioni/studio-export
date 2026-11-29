@@ -33,7 +33,7 @@ async function opened(extension, profile){
 }
 async function download(p){
  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#save').click()]);
- assert.ok(d.suggestedFilename().endsWith('.json'));
+ assert.match(d.suggestedFilename(),/^studio-export-collection-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/);
  return JSON.parse(readFileSync(await d.path(),'utf8'));
 }
 (async()=>{try{

@@ -43,7 +43,7 @@
       const entry=captured?.find(e=>s.snapshot_id?e.id===s.snapshot_id:e.batch_route===s.name||same(e.url,s.url));
       const included=saved&&captured?!!entry:null;
       const readable=saved?(s.readable||(entry?readableCounts(entry):null)):null;
-      const recordedGap=['redirected','unavailable','cancelled','limit','not_run','truncated'].includes(status)?s.reason||status:null;
+      const recordedGap=s.reason==='unstable_visible_content'?s.reason:['redirected','unavailable','cancelled','limit','not_run','truncated'].includes(status)?s.reason||status:null;
       const gap=recordedGap||(included===false?'saved_snapshot_not_in_collection':null);
       let path=null;
       try{if(new URL(s.url).origin===origin)path=new URL(s.url).pathname;}catch{/* No valid route. */}

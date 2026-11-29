@@ -115,7 +115,7 @@ function download(format){
   const payload=format==='csv'?data.csv(entries,recording):JSON.stringify(data.pack(entries,recording),null,2)+'\n';
   const blob=new Blob([payload],{type:format==='csv'?'text/csv;charset=utf-8':'application/json'});
   const href=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=href;a.download='youtube-studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+format;
+  a.href=href;a.download=data.downloadName('collection',format);
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),20000);
   setHint(msg('ready',format.toUpperCase()));
 }

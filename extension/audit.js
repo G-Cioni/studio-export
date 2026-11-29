@@ -157,7 +157,7 @@ $('save').addEventListener('click',()=>{
   if(!current?.sources.length&&!current?.snapshots.length)return;
   const blob=new Blob([JSON.stringify(audit.packCombined(current,videoId),null,2)+'\n'],{type:'application/json'});
   const href=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=href;link.download='studio-video-'+videoId+'.json';
+  link.href=href;link.download=data.downloadName('video','json',videoId);
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),20000);
   status({key:'auditSaved'});
 });

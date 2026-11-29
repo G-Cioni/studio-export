@@ -31,7 +31,7 @@ async function runBatch(job,windowId){
     return tab;
   }
   async function collect(step,until,previous){
-    let mismatch=null,missSince=0;
+    let mismatch=null,missSince=0,best=null,lastShape='',settleStart=0;
     while(Date.now()<until&&!job.cancel){
       const tab=await stillOwn(), url=tab.pendingUrl||tab.url;
       if(!url||url==='about:blank'||(previous&&batch.same(url,previous)&&!batch.same(url,step.url))){
@@ -56,11 +56,26 @@ async function runBatch(job,windowId){
           (result.tables.length||result.accessible_visual_labels.length||result.visible_text.length>=3)){
           await stillOwn();
           if(job.cancel)break;
-          step.capture_completed_at=Date.now();
-          return {status:result.coverage.truncated?'truncated':'saved',result};
+          const weight=r=>r.visible_text.length+r.headings.length*2+r.selected_labels.length*4+
+            r.tables.reduce((n,t)=>n+t.rows.length*3,0)+r.accessible_visual_labels.length*2;
+          // The browser's complete event precedes some Studio data. Stabilize
+          // on the visible layout rather than live counter values.
+          const shape=JSON.stringify([result.headings,result.selected_labels,result.tables.map(t=>t.rows.length),result.visible_text.length,result.accessible_visual_labels.length]);
+          if(shape!==lastShape){lastShape=shape;settleStart=Date.now();}
+          if(!best||weight(result)>=weight(best))best=result;
+          if(Date.now()-settleStart>=1400&&weight(result)>=weight(best)){
+            step.capture_completed_at=Date.now();
+            return {status:result.coverage.truncated?'truncated':'saved',result};
+          }
         }
       }
       await sleep(280);
+    }
+    if(best&&!job.cancel){
+      await stillOwn();
+      step.capture_completed_at=Date.now();
+      best.coverage={...best.coverage,capture_readiness:'not_stable_before_timeout'};
+      return {status:best.coverage.truncated?'truncated':'saved',reason:'unstable_visible_content',result:best};
     }
     return job.cancel?{status:'cancelled',reason:'user_cancelled'}:
       {status:'unavailable',reason:step.visited_at?'no_readable_content_in_time':'navigation_not_confirmed'};

@@ -103,6 +103,12 @@
     });
     return '\ufeff'+lines.join('\r\n')+'\r\n';
   }
-  const api = {parseCsv,pack,csv,coverage,key,recKey,safeName,bytes,FILE_LIMIT,SESSION_LIMIT};
+  function downloadName(kind,format='json',videoId=null,when=new Date()){
+    const scope=['channel','video','collection','data'].includes(kind)?kind:'collection';
+    const video=scope==='video'&&/^[A-Za-z0-9_-]{11}$/.test(videoId||'')?'-'+videoId:'';
+    const timestamp=when.toISOString().replace('T','_').replace(/[:.]/g,'-');
+    return 'studio-export-'+scope+video+'-'+timestamp+'.'+(format==='csv'?'csv':'json');
+  }
+  const api = {parseCsv,pack,csv,coverage,downloadName,key,recKey,safeName,bytes,FILE_LIMIT,SESSION_LIMIT};
   if (typeof module === 'object') module.exports = api; else globalThis.StudioExport = api;
 })();

@@ -21,7 +21,7 @@
       excludedTitle:'Not included',allVideos:'A full video inventory or each video’s analytics',charts:'Underlying chart data',
       missingRows:'Rows not loaded, unavailable or on other pages',otherFilters:'Other date ranges, filters or dimensions',
       settings:'Comments, account data or settings',privateApi:'Internal data not exposed in Studio',
-      gapNav:'Opening the intended route could not be confirmed.',gapRead:'The route loaded, but no readable content was captured in time.',
+      gapNav:'Opening the intended route could not be confirmed.',gapRead:'The route loaded, but no readable content was captured in time.',gapUnstable:'The page was still changing; the readable part may be incomplete.',
       gapTruncation:'The snapshot hit an extension limit.',gapStorage:'The collection hit a storage limit.',
       gapRedirect:'Studio landed on a different route; this route was not captured.',gapDeadline:'The collection deadline elapsed.',
       gapTab:'The background tab closed or changed.',gapInterrupted:'The background collection was interrupted.',
@@ -46,7 +46,7 @@
       excludedTitle:'Cosa non è incluso',allVideos:'Elenco completo dei video o dati di ogni singolo video',charts:'Dati sottostanti ai grafici',
       missingRows:'Righe non caricate, non disponibili o su altre pagine',otherFilters:'Altri intervalli, filtri o dimensioni',
       settings:'Commenti, dati dell’account o impostazioni',privateApi:'Dati interni non esposti da Studio',
-      gapNav:'Non è stato possibile confermare l’apertura della vista prevista.',gapRead:'La vista si è caricata, ma non è stato acquisito contenuto leggibile in tempo.',
+      gapUnstable:'La pagina era ancora in caricamento; il contenuto leggibile potrebbe essere incompleto.',gapNav:'Non è stato possibile confermare l’apertura della vista prevista.',gapRead:'La vista si è caricata, ma non è stato acquisito contenuto leggibile in tempo.',
       gapTruncation:'La cattura ha raggiunto un limite dell’estensione.',gapStorage:'Lo spazio disponibile per la raccolta è esaurito.',
       gapRedirect:'Studio ha aperto un’altra vista: questa non è stata acquisita.',gapDeadline:'È scaduto il tempo disponibile per la raccolta.',
       gapTab:'La scheda in secondo piano si è chiusa o è cambiata.',gapInterrupted:'La raccolta in secondo piano è stata interrotta.',
@@ -70,7 +70,7 @@
   const status=el('p','batch-status');status.className='batch-status';status.setAttribute('role','status');
   const steps=el('ul','batch-steps');steps.className='batch-steps';
   const coverage=kind==='channel'?el('section','batch-coverage'):null;
-  const gapLabels={navigation_not_confirmed:'gapNav',no_readable_content_in_time:'gapRead',extension_snapshot_limit:'gapTruncation',
+  const gapLabels={unstable_visible_content:'gapUnstable',navigation_not_confirmed:'gapNav',no_readable_content_in_time:'gapRead',extension_snapshot_limit:'gapTruncation',
     collection_storage_limit:'gapStorage',unexpected_destination:'gapRedirect',deadline:'gapDeadline',tab_closed:'gapTab',
     user_took_over:'gapTab',background_tab_changed:'gapTab',interrupted:'gapInterrupted',redirected:'gapRedirect'};
   const countTranslations={planned:'plannedCount',visited:'visitedCount',saved:'savedCount',truncated:'truncatedCount',skipped:'skippedCount'};
@@ -170,7 +170,7 @@
     const pack={...data.pack(selected),collection};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)+'\n'],{type:'application/json'}));
-    a.download='studio-channel-views.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    a.download=data.downloadName('channel');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   try{owned=sessionStorage.getItem('studio-export-job');}catch{}
   chrome.storage.onChanged.addListener((changes,area)=>{

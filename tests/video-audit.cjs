@@ -169,7 +169,7 @@ async function run(){
     }
     async function download(){
       const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
-      assert.match(d.suggestedFilename(),new RegExp(selected));
+      assert.match(d.suggestedFilename(),new RegExp('^studio-export-video-'+selected+'-.*Z[.]json$'));
       return JSON.parse(fs.readFileSync(await d.path(),'utf8'));
     }
     let result=await download();
