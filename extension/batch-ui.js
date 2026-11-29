@@ -40,6 +40,7 @@
   const status=el('p','batch-status');status.className='batch-status';status.setAttribute('role','status');
   const steps=el('ul','batch-steps');steps.className='batch-steps';
   function render(){
+    mount.hidden=kind==='video'&&document.body.hasAttribute('data-video-id')&&document.body.dataset.videoId!==video;
     const t=strings[language], mine=job?.id===owned||(kind==='video'&&job?.kind===kind&&job?.id&&job.video===video);
     const active=job?.status==='running',shown=mine?job:null;
     title.textContent=t[kind];help.textContent=t[kind+'Help'];note.textContent=t.permission;
@@ -53,7 +54,7 @@
     }));
   }
   function begin(prompt){
-    if(job?.status==='running'||opening)return;
+    if(mount.hidden||job?.status==='running'||opening)return;
     opening=true;error=null;render();
     void (async()=>{
       try{
@@ -92,6 +93,7 @@
     }
   }
   setInterval(settleStale,2000);
+  new MutationObserver(render).observe(document.body,{attributes:true,attributeFilter:['data-video-id']});
   void Promise.all([chrome.storage.local.get(i18n.preferenceKey),chrome.storage.session.get(key)]).then(([prefs,saved])=>{
     language=i18n.normalize(prefs[i18n.preferenceKey]);job=saved[key];settleStale();render();
     if(params.get('autostart')==='1'&&!owned&&!sessionStorage.getItem('studio-export-autostart')){
