@@ -11,12 +11,20 @@ function redraw() {
   ui.count.textContent = String(entries.length);
   ui.items.replaceChildren(...entries.map((entry,i) => {
     const li=document.createElement('li'), text=document.createElement('span'), remove=document.createElement('button');
-    text.textContent=entry.kind==='csv' ? `${entry.filename} · ${entry.rows.length} righe` :
+    text.textContent=entry.kind==='analytics_report' ? `${entry.filename} · ${entry.coverage.csv_count} tabelle CSV · ${entry.coverage.row_count} righe` : entry.kind==='csv' ? `${entry.filename} · ${entry.rows.length} righe` :
       `${entry.headings[0] || entry.title || 'Vista Studio'} · ${entry.tables.reduce((n,t)=>n+t.rows.length,0)} righe in tabelle`;
     remove.textContent='Rimuovi'; remove.type='button'; remove.className='remove'; remove.disabled=busy;
     remove.setAttribute('aria-label',`Rimuovi ${i+1}: ${text.textContent}`);
     remove.onclick=()=>operation(async()=>{ await persist(entries.filter((_,n)=>n!==i)); hint('Elemento rimosso.'); });
-    li.append(text,remove); return li;
+    if(entry.kind==='analytics_report'){
+      const info=document.createElement('details'), summary=document.createElement('summary'), list=document.createElement('ul');
+      summary.append(text);list.className='report-tables';
+      const row=t=>{const item=document.createElement('li');item.textContent=t;list.append(item);};
+      entry.tables.forEach(t=>row(`${t.path} · ${t.rows.length} righe`));
+      entry.coverage.skipped_non_csv.forEach(path=>row(`${path} · non importato (non CSV)`));
+      info.append(summary,list);li.append(info,remove);
+    }else li.append(text,remove);
+    return li;
   }));
 }
 async function persist(next) {
@@ -44,22 +52,22 @@ ui.capture.onclick=()=>operation(async()=>{
 });
 ui.csv.onchange=()=>operation(async()=>{
   const files=[...ui.csv.files]; ui.csv.value='';
-  let accepted=0;const errors=[];
+  let accepted=0,reports=0;const errors=[];
   for(const file of files) {
     const name=data.safeName(file.name);
     try{
       if (entries.length>=80) throw Error('pacchetto pieno (80 elementi)');
-      if (!/\.csv$/i.test(name)||file.size>data.FILE_LIMIT) throw Error('serve un CSV fino a 2 MB');
-      const buffer=await file.arrayBuffer();
-      const encoding=new Uint8Array(buffer,0,Math.min(buffer.byteLength,2));
-      const codec=encoding[0]===255&&encoding[1]===254?'utf-16le':encoding[0]===254&&encoding[1]===255?'utf-16be':'utf-8';
-      const input=new TextDecoder(codec,{fatal:true}).decode(buffer);
-      if (input.includes('\0')) throw Error('il file non sembra un CSV testuale');
-      await persist([...entries,{kind:'csv',filename:name,imported_at:new Date().toISOString(),source:'user_selected_file',...data.parseCsv(input)}]);
-      accepted++;
+      const zipped=/\.zip$/i.test(file.name);
+      if (!zipped && !/\.csv$/i.test(file.name)) throw Error('scegli uno ZIP o un CSV');
+      if(file.size>(zipped?StudioReports.LIMIT.zipBytes:data.FILE_LIMIT)) throw Error(zipped?'limite ZIP: 6 MiB':'limite CSV: 2 MiB');
+      const buffer=new Uint8Array(await file.arrayBuffer());
+      const entry=zipped?await StudioReports.importArchive(buffer,name):
+        {kind:'csv',filename:name,imported_at:new Date().toISOString(),source:'user_selected_file',...StudioReports.decodeCsv(buffer)};
+      await persist([...entries,entry]);
+      if(zipped) reports++;else accepted++;
     }catch(e){errors.push(`${name}: ${e.message}`);}
   }
-  hint([accepted ? `${accepted} CSV aggiunti.` : '', ...errors.slice(0,4), errors.length>4?'Altri file non importati.':''].filter(Boolean).join(' '));
+  hint([reports ? `${reports} report ZIP importati per intero. Apri il nome per vedere le tabelle.` : '', accepted ? `${accepted} CSV aggiunti.` : '', ...errors.slice(0,4), errors.length>4?'Altri file non importati.':''].filter(Boolean).join(' '));
 });
 ui.save.onclick=()=>{
   const blob=new Blob([JSON.stringify(data.pack(entries),null,2)+'\n'],{type:'application/json'});
@@ -76,5 +84,5 @@ operation(async()=>{
   if(Array.isArray(saved)) entries=saved;
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   activeId=tab?.id; studio=studioOrigin(tab?.url);
-  if(!studio) hint('Per catturare una vista, apri questo popup da YouTube Studio. Qui puoi comunque aggiungere i CSV.');
+  if(!studio) hint('Per catturare una vista, apri questo popup da YouTube Studio. Qui puoi comunque importare report ZIP e CSV.');
 });

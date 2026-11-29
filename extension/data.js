@@ -22,7 +22,8 @@
     const delimiter = hint();
     const records = [];
     let row = [], field = '', state = 'start';
-    const finishField = () => { row.push(field); field = ''; state = 'start'; };
+    let cells = 0;
+    const finishField = () => { if (++cells > 200000) throw Error('Il CSV supera il limite di 200.000 celle.'); row.push(field); field = ''; state = 'start'; };
     const finishRow = () => { finishField(); records.push(row); row = []; };
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
@@ -46,6 +47,7 @@
   function pack(entries) {
     return { schema: 'studio-export/v1', exported_at: new Date().toISOString(),
       source_notes: [
+        'An analytics_report includes every CSV in the selected ZIP, not all channel data. YouTube Studio limits downloaded reports to 500 rows; the extension never estimates or fills rows missing upstream.',
         'Snapshots capture readable data exposed in the loaded Studio view, not all channel data.',
         'CSV values and interface values are preserved as strings. An empty cell, dash or missing metric is not zero.',
         'Channel attribution, dates, filters and dimensions of imported CSVs may differ. Do not merge reports by assumption.',
