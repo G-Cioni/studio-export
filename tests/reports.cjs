@@ -40,7 +40,10 @@ async function unit(){
   assert.equal(ent.tables[1].rows[0][1],'due\nrighe');assert.equal(ent.tables[2].rows[0][0],attack);
   assert.deepEqual(ent.tables[3].rows,[['Views','0'],['Optional','']]);
   assert.ok(pack([ent]).source_notes.some(n=>n.includes('500')));
+  assert.deepEqual((await importArchive(fixture([{name:'headers.csv',body:'A,B,C'}]),'head.zip')).tables[0].rows,[]);
   const rejected=[
+    [fixture([{name:'first.csv',body:'A\nX'},{name:'Table data.csv',body:'Video,Views,Watch time\nabc,120'}]),/Table data.csv: Record CSV 2: attesi 3 campi, trovati 2/],
+    [fixture([{name:'report.csv',body:'Video,Views,Watch time\nabc,120,42,7'}]),/report.csv: Record CSV 2: attesi 3 campi, trovati 4/],
     [broken,/broken.csv.*interrotto/], [Buffer.from('not a zip'),/ZIP non riconosciuto/],
     [fixture([{name:'../report.csv'}]),/Percorso/],[fixture([{name:'folder\\report.csv'}]),/Percorso/],
     [fixture([{name:'nested.zip'}]),/Nessun CSV/],

@@ -20,7 +20,10 @@
     let text;
     try { text=new TextDecoder(encoding,{fatal:true}).decode(bytes); } catch { fail('CSV non leggibile come UTF-8 o UTF-16 con BOM.'); }
     if(text.includes('\0')) fail('Il file non sembra un CSV testuale.');
-    return {encoding,...data.parseCsv(text)};
+    const report=data.parseCsv(text);
+    const malformed=report.rows.findIndex(row=>row.length!==report.header.length);
+    if(malformed>=0) fail(`Record CSV ${malformed+2}: attesi ${report.header.length} campi, trovati ${report.rows[malformed].length}.`);
+    return {encoding,...report};
   }
   function getIndex(raw) {
     const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength), n=raw.length;
