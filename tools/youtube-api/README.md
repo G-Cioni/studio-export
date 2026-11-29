@@ -1,6 +1,6 @@
-# YouTube official API export (local prototype)
+# YouTube official API export
 
-The default path for raw Analytics. A separate read-only CLI, not a Chrome extension feature. It produces structured responses, not screenshots or rendered text. No OAuth credential or real channel was used in its tests. Do not point it at someone else’s channel.
+The default path for raw Analytics. A separate read-only CLI, not a Chrome extension feature. It produces structured responses, not screenshots or rendered text. Automated tests use synthetic fixtures, not real channels or credentials. Do not point it at someone else’s channel.
 
 ## Run
 
@@ -47,7 +47,7 @@ Folders are private on the local filesystem by default (0700 / 0600 on Unix). Tr
 
 Official documentation: [owned channels](https://developers.google.com/youtube/data/reference/rest/v3/channels/list), [uploads](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems/list), [video metadata](https://developers.google.com/youtube/data/reference/rest/v3/videos/list), [Analytics query contract](https://developers.google.com/youtube/analytics/reference/reports/query), [valid report combinations](https://developers.google.com/youtube/analytics/channel_reports), [bulk job availability and files](https://developers.google.com/youtube/reporting/v1/reports), [bulk Reach registry](https://developers.google.com/youtube/reporting/v1/reports/channel_reports#reach).
 
-This is not every YouTube Studio field. The public APIs have documented combinations, availability, publication lag, and privacy thresholds. The exporter does not collect viewer identities, specific visitors, revenue, comment bodies, caption files or hidden endpoints. An absent metric/date pair is not inferred from totals or from other reports. No live integration has been validated.
+This is not every YouTube Studio field. The public APIs have documented combinations, availability, publication lag, and privacy thresholds. The exporter does not collect viewer identities, specific visitors, revenue, comment bodies, caption files or hidden endpoints. An absent metric/date pair is not inferred from totals or from other reports. A live export on an owner-authorized channel returned usable Analytics reports. Some retention and audience queries returned no rows, and there was no active Reach job on that channel.
 
 ## Offline tests
 
